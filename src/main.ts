@@ -56,8 +56,8 @@ app.innerHTML = `
 
 const world = document.querySelector<HTMLDivElement>('.world')!
 const scene = new THREE.Scene()
-scene.background = new THREE.Color('#a9c9d1')
-scene.fog = new THREE.FogExp2('#c2d5d2', 0.0105)
+scene.background = new THREE.Color('#a9c5c8')
+scene.fog = new THREE.FogExp2('#d5ded2', 0.0068)
 
 const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 500)
 camera.position.set(16, 13, 25)
@@ -67,9 +67,10 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
 renderer.setSize(window.innerWidth, window.innerHeight)
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = THREE.PCFSoftShadowMap
+renderer.shadowMap.autoUpdate = true
 renderer.outputColorSpace = THREE.SRGBColorSpace
 renderer.toneMapping = THREE.ACESFilmicToneMapping
-renderer.toneMappingExposure = 1.15
+renderer.toneMappingExposure = 1.28
 world.prepend(renderer.domElement)
 
 const controls = new OrbitControls(camera, renderer.domElement)
@@ -83,9 +84,9 @@ controls.minPolarAngle = 0.18
 controls.autoRotate = true
 controls.autoRotateSpeed = 0.22
 
-scene.add(new THREE.HemisphereLight('#e8f4e9', '#7c7663', 2.1))
-const sun = new THREE.DirectionalLight('#fff0cf', 3.1)
-sun.position.set(-18, 28, 14)
+scene.add(new THREE.HemisphereLight('#e8f3e9', '#756b5b', 2.35))
+const sun = new THREE.DirectionalLight('#fff0d7', 3.6)
+sun.position.set(-24, 34, 18)
 sun.castShadow = true
 sun.shadow.mapSize.set(2048, 2048)
 sun.shadow.camera.left = -35
@@ -106,14 +107,18 @@ const rand = (() => {
   }
 })()
 
-const grassMaterials = ['#718b58', '#82945f', '#89986a', '#6e8455'].map(color =>
-  new THREE.MeshStandardMaterial({ color, roughness: 1 })
-)
-const rockMaterials = ['#77776b', '#898578', '#656b64'].map(color =>
+const grassMaterials = ['#78915d', '#8fa16b', '#9ba878', '#6d8755', '#a2a878'].map(color =>
   new THREE.MeshStandardMaterial({ color, roughness: 0.96, flatShading: true })
 )
-const trunkMaterial = new THREE.MeshStandardMaterial({ color: '#70513a', roughness: 1 })
-const leafMaterials = ['#526d4c', '#6f8455', '#879566'].map(color =>
+const rockMaterials = ['#77766c', '#928878', '#626b68', '#a69a83'].map(color =>
+  new THREE.MeshStandardMaterial({ color, roughness: 0.94, flatShading: true })
+)
+const trunkMaterial = new THREE.MeshStandardMaterial({ color: '#624631', roughness: 0.96 })
+const barkLight = new THREE.MeshStandardMaterial({ color: '#98704a', roughness: 0.95 })
+const leafMaterials = ['#476b4c', '#638456', '#82975f', '#a2a66e', '#52775b'].map(color =>
+  new THREE.MeshStandardMaterial({ color, roughness: 0.98, flatShading: true })
+)
+const meadowMaterials = ['#b8ad70', '#d1bd7a', '#82945c'].map(color =>
   new THREE.MeshStandardMaterial({ color, roughness: 1 })
 )
 
@@ -148,15 +153,44 @@ function createIsland(name: string, x: number, y: number, z: number, radius: num
     points.push(new THREE.Vector2(Math.cos(angle) * r, Math.sin(angle) * r))
   }
 
-  const topVertices: number[] = [0, 0.12, 0]
+  const topVertices: number[] = []
+  const topColors: number[] = []
   const topIndices: number[] = []
-  for (const point of points) topVertices.push(point.x, 0.12 + (rand() - 0.5) * 0.09, point.y)
-  for (let i = 0; i < segments; i++) topIndices.push(0, ((i + 1) % segments) + 1, i + 1)
+  const ringsOnTop = 5
+  const meadowPalette = [new THREE.Color('#91a56b'), new THREE.Color('#82985f'), new THREE.Color('#a4aa78'), new THREE.Color('#728b58')]
+  for (let ring = 0; ring <= ringsOnTop; ring++) {
+    const t = ring / ringsOnTop
+    for (let i = 0; i < segments; i++) {
+      const p = points[i]
+      const angle = Math.atan2(p.y, p.x)
+      const wobble = 1 + Math.sin(angle * 3 + ring * 0.7) * 0.035 + (rand() - 0.5) * 0.035
+      const rr = radius * t * (0.82 + (p.length() / radius) * 0.18) * wobble
+      const broadRise = Math.sin(t * Math.PI) * 0.16
+      const y = 0.1 + broadRise + (rand() - 0.5) * (0.05 + t * 0.09)
+      topVertices.push(Math.cos(angle) * rr, y, Math.sin(angle) * rr)
+      const c = meadowPalette[Math.floor(rand() * meadowPalette.length)].clone().multiplyScalar(0.94 + rand() * 0.12)
+      topColors.push(c.r, c.g, c.b)
+    }
+  }
+  for (let ring = 0; ring < ringsOnTop; ring++) {
+    for (let i = 0; i < segments; i++) {
+      const a = ring * segments + i
+      const b = ring * segments + ((i + 1) % segments)
+      const c = (ring + 1) * segments + i
+      const d = (ring + 1) * segments + ((i + 1) % segments)
+      topIndices.push(a, c, b, b, c, d)
+    }
+  }
+  const topCenter = topVertices.length / 3
+  topVertices.push(0, 0.13, 0)
+  topColors.push(0.56, 0.64, 0.42)
+  for (let i = 0; i < segments; i++) topIndices.push(topCenter, i, (i + 1) % segments)
   const topGeometry = new THREE.BufferGeometry()
   topGeometry.setAttribute('position', new THREE.Float32BufferAttribute(topVertices, 3))
+  topGeometry.setAttribute('color', new THREE.Float32BufferAttribute(topColors, 3))
   topGeometry.setIndex(topIndices)
   topGeometry.computeVertexNormals()
-  const top = new THREE.Mesh(topGeometry, grassMaterials[Math.floor(rand() * grassMaterials.length)])
+  const top = new THREE.Mesh(topGeometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }))
   top.rotation.x = 0
   top.receiveShadow = true
   top.castShadow = true
@@ -165,9 +199,10 @@ function createIsland(name: string, x: number, y: number, z: number, radius: num
   const rings = 5
   const rockVertices: number[] = []
   const rockIndices: number[] = []
-  const ringRadii = [0.98, 0.92, 0.76, 0.54, 0.28]
-  const ringY = [0.03, -0.42, -height * 0.48, -height * 0.82, -height]
-  for (let ring = 0; ring < rings; ring++) {
+  const ringRadii = [1.0, 0.96, 0.82, 0.68, 0.46, 0.25]
+  const ringY = [0.02, -0.28, -height * 0.30, -height * 0.58, -height * 0.84, -height]
+  const actualRings = ringRadii.length
+  for (let ring = 0; ring < actualRings; ring++) {
     for (let i = 0; i < segments; i++) {
       const p = points[i]
       const wobble = 0.88 + rand() * 0.22
@@ -178,7 +213,7 @@ function createIsland(name: string, x: number, y: number, z: number, radius: num
       )
     }
   }
-  for (let ring = 0; ring < rings - 1; ring++) {
+  for (let ring = 0; ring < actualRings - 1; ring++) {
     for (let i = 0; i < segments; i++) {
       const a = ring * segments + i
       const b = ring * segments + ((i + 1) % segments)
@@ -192,7 +227,7 @@ function createIsland(name: string, x: number, y: number, z: number, radius: num
   // Close the bottom so the floating rock mass has no open hole.
   const bottomCenter = rockVertices.length / 3
   rockVertices.push(0, -height, 0)
-  const bottomRingStart = (rings - 1) * segments
+  const bottomRingStart = (actualRings - 1) * segments
   for (let i = 0; i < segments; i++) {
     const current = bottomRingStart + i
     const next = bottomRingStart + ((i + 1) % segments)
@@ -209,44 +244,80 @@ function createIsland(name: string, x: number, y: number, z: number, radius: num
   island.add(rock)
 
   // A few exposed stone shelves break up the underside silhouette.
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 10; i++) {
     const a = rand() * Math.PI * 2
-    const r = radius * (0.48 + rand() * 0.28)
+    const r = radius * (0.58 + rand() * 0.30)
+    const size = 0.28 + rand() * 0.62
     const stone = new THREE.Mesh(
-      new THREE.DodecahedronGeometry(0.35 + rand() * 0.55, 0),
+      new THREE.DodecahedronGeometry(size, 1),
       rockMaterials[Math.floor(rand() * rockMaterials.length)]
     )
-    stone.position.set(Math.cos(a) * r, -height * (0.35 + rand() * 0.42), Math.sin(a) * r)
-    stone.scale.set(1.2, 0.75, 0.9)
-    stone.rotation.set(rand(), rand(), rand())
+    stone.position.set(Math.cos(a) * r, -height * (0.24 + rand() * 0.62), Math.sin(a) * r)
+    stone.scale.set(1.25 + rand() * 0.5, 0.65 + rand() * 0.55, 0.9 + rand() * 0.45)
+    stone.rotation.set(rand() * 0.7, rand() * Math.PI, rand() * 0.7)
     stone.castShadow = true
+    stone.receiveShadow = true
     island.add(stone)
   }
+  // Thin exposed strata make the underside read as layered stone, not a single lump.
+  for (let layer = 0; layer < 3; layer++) {
+    const ledge = new THREE.Mesh(
+      new THREE.TorusGeometry(radius * (0.60 - layer * 0.09), 0.12 + layer * 0.035, 5, 18),
+      rockMaterials[(layer + 1) % rockMaterials.length]
+    )
+    ledge.position.y = -height * (0.34 + layer * 0.22)
+    ledge.rotation.x = Math.PI / 2 + (rand() - 0.5) * 0.16
+    ledge.scale.set(1, 0.76, 1)
+    island.add(ledge)
+  }
 
-  // Small trees, scattered away from the rim.
+  // Wind-shaped orchard trees with forked trunks and clustered crowns.
   for (let i = 0; i < treeCount; i++) {
     const a = rand() * Math.PI * 2
-    const r = Math.sqrt(rand()) * radius * 0.68
+    const r = Math.sqrt(rand()) * radius * 0.66
     const tx = Math.cos(a) * r
     const tz = Math.sin(a) * r
-    const trunkHeight = 0.45 + rand() * 0.55
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.09, trunkHeight, 5), trunkMaterial)
-    trunk.position.set(tx, 0.12 + trunkHeight / 2, tz)
+    const trunkHeight = 0.8 + rand() * 0.7
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.13, trunkHeight, 7), trunkMaterial)
+    trunk.position.set(tx, 0.13 + trunkHeight / 2, tz)
+    trunk.rotation.z = (rand() - 0.5) * 0.22
     trunk.castShadow = true
     island.add(trunk)
+    for (let branch = 0; branch < 2; branch++) {
+      const limb = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.065, 0.48, 6), barkLight)
+      limb.position.set(tx + (branch ? 0.18 : -0.18), 0.48 + trunkHeight * 0.58, tz)
+      limb.rotation.z = branch ? -0.55 : 0.55
+      limb.castShadow = true
+      island.add(limb)
+    }
     const crown = new THREE.Group()
-    crown.position.set(tx, 0.12 + trunkHeight + 0.35, tz)
-    const layers = 2 + Math.floor(rand() * 2)
-    for (let j = 0; j < layers; j++) {
+    crown.position.set(tx, 0.15 + trunkHeight, tz)
+    const crownSize = 0.52 + rand() * 0.28
+    for (let j = 0; j < 5; j++) {
       const foliage = new THREE.Mesh(
-        new THREE.ConeGeometry((0.48 - j * 0.08) * (0.85 + rand() * 0.3), 0.85, 6),
+        new THREE.IcosahedronGeometry(crownSize * (0.72 + rand() * 0.34), 1),
         leafMaterials[Math.floor(rand() * leafMaterials.length)]
       )
-      foliage.position.y = j * 0.42
+      foliage.position.set((rand() - 0.5) * 0.68, (rand() - 0.5) * 0.52, (rand() - 0.5) * 0.68)
+      foliage.scale.set(1.0 + rand() * 0.45, 0.78 + rand() * 0.35, 0.92 + rand() * 0.38)
       foliage.castShadow = true
       crown.add(foliage)
     }
     island.add(crown)
+  }
+  // Pebbled paths and patches of meadow flowers.
+  for (let i = 0; i < 28; i++) {
+    const a = rand() * Math.PI * 2
+    const r = Math.sqrt(rand()) * radius * 0.78
+    const flower = new THREE.Group()
+    flower.position.set(Math.cos(a) * r, 0.18, Math.sin(a) * r)
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.018, 0.22, 5), leafMaterials[0])
+    stem.position.y = 0.1
+    flower.add(stem)
+    const bloom = new THREE.Mesh(new THREE.SphereGeometry(0.075, 7, 6), meadowMaterials[Math.floor(rand() * meadowMaterials.length)])
+    bloom.position.y = 0.23
+    flower.add(bloom)
+    island.add(flower)
   }
 
   // Salvage caches tucked into the meadow.
@@ -255,10 +326,10 @@ function createIsland(name: string, x: number, y: number, z: number, radius: num
     const distance = radius * (0.28 + rand() * 0.28)
     const cache = new THREE.Group()
     cache.position.set(Math.cos(angle) * distance, 0.52, Math.sin(angle) * distance)
-    const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), new THREE.MeshStandardMaterial({ color: '#9bc7b8', emissive: '#315d51', emissiveIntensity: 0.35, metalness: 0.35, roughness: 0.28 }))
-    crystal.scale.y = 1.35
+    const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 1), new THREE.MeshPhysicalMaterial({ color: '#b9dfca', emissive: '#315d51', emissiveIntensity: 0.55, metalness: 0.18, roughness: 0.12, transmission: 0.18, transparent: true, opacity: 0.94 }))
+    crystal.scale.set(0.8, 1.55, 0.8)
     cache.add(crystal)
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.035, 6, 16), new THREE.MeshStandardMaterial({ color: '#b58a4e', metalness: 0.5, roughness: 0.4 }))
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.045, 8, 24), new THREE.MeshStandardMaterial({ color: '#c29a5d', metalness: 0.68, roughness: 0.28 }))
     ring.rotation.x = Math.PI / 2
     ring.position.y = -0.18
     cache.add(ring)
@@ -298,12 +369,12 @@ ship.rotation.y = -0.42
 ship.userData.baseY = ship.position.y
 scene.add(ship)
 
-const timber = new THREE.MeshStandardMaterial({ color: '#765039', roughness: 0.82 })
-const darkTimber = new THREE.MeshStandardMaterial({ color: '#49372d', roughness: 0.9 })
-const brass = new THREE.MeshStandardMaterial({ color: '#b58a4e', metalness: 0.58, roughness: 0.38 })
-const canvas = new THREE.MeshStandardMaterial({ color: '#e6d6ad', roughness: 0.95 })
-const canvasShade = new THREE.MeshStandardMaterial({ color: '#bca77e', roughness: 1 })
-const glass = new THREE.MeshStandardMaterial({ color: '#9bb9b5', metalness: 0.12, roughness: 0.24 })
+const timber = new THREE.MeshStandardMaterial({ color: '#805438', roughness: 0.72 })
+const darkTimber = new THREE.MeshStandardMaterial({ color: '#3f3028', roughness: 0.82 })
+const brass = new THREE.MeshStandardMaterial({ color: '#c39a58', metalness: 0.72, roughness: 0.27 })
+const canvas = new THREE.MeshStandardMaterial({ color: '#e9d9b8', roughness: 0.94, side: THREE.DoubleSide })
+const canvasShade = new THREE.MeshStandardMaterial({ color: '#b99c6c', roughness: 0.95 })
+const glass = new THREE.MeshPhysicalMaterial({ color: '#8eb9bd', metalness: 0.12, roughness: 0.16, transmission: 0.24, transparent: true, opacity: 0.9 })
 
 // Long, rounded wooden gondola and raised bow.
 const hull = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), timber)
@@ -321,6 +392,23 @@ const deck = new THREE.Mesh(new THREE.BoxGeometry(4.35, 0.12, 1.35), darkTimber)
 deck.position.set(0, 0.34, 0)
 deck.castShadow = true
 ship.add(deck)
+// Brass-edged deck rails, stanchions and visible timber ribs.
+for (const z of [-0.67, 0.67]) {
+  const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 4.05, 8), brass)
+  rail.rotation.z = Math.PI / 2
+  rail.position.set(0, 0.72, z)
+  ship.add(rail)
+  for (let x = -1.85; x <= 1.86; x += 0.62) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.38, 6), darkTimber)
+    post.position.set(x, 0.53, z)
+    ship.add(post)
+  }
+}
+for (let i = 0; i < 9; i++) {
+  const rib = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.12, 1.16), barkLight)
+  rib.position.set(-1.85 + i * 0.46, 0.43, 0)
+  ship.add(rib)
+}
 
 // Small pilot cabin with broad front windows.
 const cabin = new THREE.Group()
@@ -331,9 +419,16 @@ cabin.add(cabinBody)
 const cabinWindow = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.43, 0.035), glass)
 cabinWindow.position.set(0.08, 0.08, 0.535)
 cabin.add(cabinWindow)
+const cabinWindowSide = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.42, 0.78), glass)
+cabinWindowSide.position.set(0.71, 0.08, 0)
+cabin.add(cabinWindowSide)
 const cabinRoof = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.13, 1.25), brass)
 cabinRoof.position.y = 0.48
 cabin.add(cabinRoof)
+const roofRidge = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.4, 8), darkTimber)
+roofRidge.rotation.x = Math.PI / 2
+roofRidge.position.set(0.08, 0.57, 0)
+cabin.add(roofRidge)
 ship.add(cabin)
 
 // Large, softly rounded envelope above the deck.
@@ -344,8 +439,8 @@ envelope.castShadow = true
 envelope.receiveShadow = true
 ship.add(envelope)
 
-// Longitudinal fabric seams on the envelope.
-for (let i = 0; i < 9; i++) {
+// Longitudinal fabric seams, stitched bands and a distinct crown panel.
+for (let i = 0; i < 12; i++) {
   const angle = (i / 9) * Math.PI * 2
   const points: THREE.Vector3[] = []
   for (let j = 0; j <= 24; j++) {
@@ -357,10 +452,17 @@ for (let i = 0; i < 9; i++) {
     ))
   }
   const seam = new THREE.Mesh(
-    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 32, 0.012, 4, false),
+    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 36, 0.018, 5, false),
     canvasShade
   )
   ship.add(seam)
+}
+for (const x of [-1.45, 0, 1.45]) {
+  const band = new THREE.Mesh(new THREE.TorusGeometry(1.11, 0.025, 6, 40), brass)
+  band.position.set(x, 2.55, 0)
+  band.rotation.y = Math.PI / 2
+  band.scale.set(1, 1, 2.4)
+  ship.add(band)
 }
 
 // Four suspension struts and fine rigging between envelope and gondola.
@@ -425,10 +527,17 @@ ship.add(lantern)
 
 // Cloud banks made from soft overlapping volumes.
 const cloudMaterial = new THREE.MeshStandardMaterial({
-  color: '#f5f3e9',
+  color: '#fffdf4',
   roughness: 1,
   transparent: true,
-  opacity: 0.78,
+  opacity: 0.88,
+  depthWrite: false
+})
+const cloudShadowMaterial = new THREE.MeshStandardMaterial({
+  color: '#b7c9c6',
+  roughness: 1,
+  transparent: true,
+  opacity: 0.24,
   depthWrite: false
 })
 const clouds: THREE.Group[] = []
@@ -438,12 +547,20 @@ function createCloud(x: number, y: number, z: number, scale: number) {
   cloud.userData.baseX = x
   cloud.userData.baseZ = z
   cloud.scale.setScalar(scale)
-  for (let i = 0; i < 8; i++) {
-    const puff = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 9), cloudMaterial)
-    puff.position.set((rand() - 0.5) * 4.8, (rand() - 0.5) * 1.1, (rand() - 0.5) * 2.8)
-    puff.scale.set(1.2 + rand() * 1.4, 0.55 + rand() * 0.5, 0.9 + rand() * 0.9)
+  const puffCount = 17 + Math.floor(rand() * 9)
+  for (let i = 0; i < puffCount; i++) {
+    const puff = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), i % 4 === 0 ? cloudShadowMaterial : cloudMaterial)
+    const spread = (i / puffCount) * Math.PI * 2
+    const ring = 0.5 + rand() * 2.1
+    puff.position.set(Math.cos(spread) * ring + (rand() - 0.5) * 0.8, (rand() - 0.5) * 0.72, Math.sin(spread) * ring * 0.48)
+    puff.scale.set(0.95 + rand() * 1.55, 0.42 + rand() * 0.68, 0.82 + rand() * 1.15)
     cloud.add(puff)
   }
+  // A broad, flattened underside gives each bank a coherent silhouette.
+  const base = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 12), cloudShadowMaterial)
+  base.scale.set(2.5, 0.46, 1.25)
+  base.position.y = -0.42
+  cloud.add(base)
   scene.add(cloud)
   clouds.push(cloud)
 }
@@ -453,6 +570,13 @@ createCloud(-3, -4, 13, 2.7)
 createCloud(3, 14, -20, 2.2)
 createCloud(-22, 10, 17, 2.5)
 createCloud(22, -2, -18, 2.8)
+createCloud(-34, 8, -22, 3.3)
+createCloud(34, 2, 20, 3.0)
+createCloud(4, -8, 28, 3.6)
+createCloud(-30, -5, 10, 2.8)
+createCloud(28, 15, -30, 3.2)
+createCloud(-8, 18, 30, 3.4)
+createCloud(42, -7, -8, 3.0)
 
 // Distant atmospheric specks give the sky a sense of scale.
 const dustGeometry = new THREE.BufferGeometry()
@@ -628,15 +752,44 @@ function createPassenger() {
   const island = passengerIsland(contract.from)
   if (!island) return
   const actor = new THREE.Group()
-  const coat = new THREE.Mesh(new THREE.CapsuleGeometry(0.25, 0.58, 3, 7), new THREE.MeshStandardMaterial({ color: '#9a7655', roughness: 0.95 }))
-  coat.position.y = 0.68
+  const skin = new THREE.MeshStandardMaterial({ color: '#d9b58d', roughness: 0.9 })
+  const coatMat = new THREE.MeshStandardMaterial({ color: '#6f806b', roughness: 0.92 })
+  const leather = new THREE.MeshStandardMaterial({ color: '#493b31', roughness: 0.9 })
+  const coat = new THREE.Mesh(new THREE.CapsuleGeometry(0.27, 0.56, 5, 10), coatMat)
+  coat.position.y = 0.72
   actor.add(coat)
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 12, 10), new THREE.MeshStandardMaterial({ color: '#d4ae86', roughness: 0.9 }))
-  head.position.y = 1.2
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.23, 18, 14), skin)
+  head.position.y = 1.28
   actor.add(head)
-  const scarf = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.11, 0.18), new THREE.MeshStandardMaterial({ color: '#b76d55', roughness: 0.8 }))
-  scarf.position.set(0, 0.95, 0)
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.235, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.58), leather)
+  hair.position.set(0, 1.34, -0.015)
+  actor.add(hair)
+  const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.235, 0.075, 8, 18), new THREE.MeshStandardMaterial({ color: '#c77b55', roughness: 0.86 }))
+  scarf.position.y = 1.0
+  scarf.rotation.x = Math.PI / 2
   actor.add(scarf)
+  const scarfTail = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.48, 0.07), new THREE.MeshStandardMaterial({ color: '#c77b55', roughness: 0.86 }))
+  scarfTail.position.set(-0.22, 0.8, -0.05)
+  scarfTail.rotation.z = -0.35
+  actor.add(scarfTail)
+  const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.34, 0.12, 16), brass)
+  hat.position.y = 1.49
+  actor.add(hat)
+  const hatTop = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.28, 14), leather)
+  hatTop.position.y = 1.67
+  actor.add(hatTop)
+  for (const side of [-1, 1]) {
+    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.36, 3, 7), coatMat)
+    arm.position.set(side * 0.31, 0.75, 0)
+    arm.rotation.z = side * -0.24
+    actor.add(arm)
+    const boot = new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.25, 3, 6), leather)
+    boot.position.set(side * 0.14, 0.18, 0.04)
+    actor.add(boot)
+  }
+  const satchel = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.34, 0.2), leather)
+  satchel.position.set(0.27, 0.62, -0.2)
+  actor.add(satchel)
   actor.position.set(island.position.x - Number(island.userData.radius) * 0.20, island.position.y + 0.2, island.position.z - Number(island.userData.radius) * 0.18)
   scene.add(actor)
   passengerActor = actor
@@ -674,15 +827,40 @@ function deliverPassenger() {
 }
 const upgradeEngineButton = document.querySelector<HTMLButtonElement>('#upgrade-engine')!
 const player = new THREE.Group()
-const playerBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 0.78, 4, 8), new THREE.MeshStandardMaterial({ color: '#bd8b5d', roughness: 0.9 }))
-playerBody.position.y = 0.86
+const playerCloth = new THREE.MeshStandardMaterial({ color: '#b56f4f', roughness: 0.92 })
+const playerLeather = new THREE.MeshStandardMaterial({ color: '#4d4034', roughness: 0.92 })
+const playerSkin = new THREE.MeshStandardMaterial({ color: '#d8b18a', roughness: 0.9 })
+const playerBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 0.68, 5, 10), playerCloth)
+playerBody.position.y = 0.83
 player.add(playerBody)
-const playerPack = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.48, 0.22), darkTimber)
-playerPack.position.set(0, 0.92, -0.27)
+const playerPack = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.56, 0.26), playerLeather)
+playerPack.position.set(0, 0.94, -0.29)
 player.add(playerPack)
-const playerHead = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 10), new THREE.MeshStandardMaterial({ color: '#d5b18a', roughness: 0.9 }))
-playerHead.position.y = 1.62
+const packFlap = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.13, 0.28), brass)
+packFlap.position.set(0, 1.18, -0.29)
+player.add(packFlap)
+const playerHead = new THREE.Mesh(new THREE.SphereGeometry(0.245, 18, 14), playerSkin)
+playerHead.position.y = 1.48
 player.add(playerHead)
+const playerHair = new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), playerLeather)
+playerHair.position.set(0, 1.53, -0.015)
+player.add(playerHair)
+const playerHat = new THREE.Group()
+const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.075, 18), playerLeather)
+const hatCrown = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.25, 0.28, 16), playerCloth)
+hatCrown.position.y = 0.17
+playerHat.add(hatBrim, hatCrown)
+playerHat.position.y = 1.69
+player.add(playerHat)
+for (const side of [-1, 1]) {
+  const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.38, 3, 7), playerCloth)
+  arm.position.set(side * 0.31, 0.83, 0)
+  arm.rotation.z = side * -0.2
+  player.add(arm)
+  const boot = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.28, 3, 7), playerLeather)
+  boot.position.set(side * 0.14, 0.17, 0.03)
+  player.add(boot)
+}
 scene.add(player)
 player.visible = false
 let exploring = false
@@ -938,8 +1116,8 @@ function animate() {
     }
   })
   clouds.forEach((cloud, i) => {
-    cloud.position.x = cloud.userData.baseX + Math.sin(elapsed * 0.07 + i) * 0.65
-    cloud.position.z = cloud.userData.baseZ + Math.cos(elapsed * 0.05 + i) * 0.35
+    cloud.position.x = cloud.userData.baseX + Math.sin(elapsed * 0.035 + i * 0.8) * 1.15
+    cloud.position.z = cloud.userData.baseZ + Math.cos(elapsed * 0.028 + i * 0.7) * 0.75
   })
   dust.rotation.y = elapsed * 0.003
   renderer.render(scene, camera)
