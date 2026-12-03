@@ -53,3 +53,19 @@ html, body, #app { width: 100%; height: 100%; margin: 0; overflow: hidden; }
   .bottom-hud strong { font-size: 9px; }
   .weather { display: none !important; }
 }
+
+
+.board-button { position: absolute; z-index: 4; left: 50%; bottom: 105px; transform: translateX(-50%); padding: 13px 19px; border: 1px solid rgba(63,73,59,.55); background: rgba(238,231,208,.86); color: #35483d; font: 10px 'DM Mono', monospace; letter-spacing: .13em; cursor: pointer; backdrop-filter: blur(10px); transition: background .2s, transform .2s; }
+.board-button:hover { background: #f6efd9; transform: translateX(-50%) translateY(-2px); }
+.board-button span { margin-left: 15px; }
+.flight-hud { display: none; position: absolute; z-index: 5; inset: 0; color: #f5ecd6; pointer-events: none; text-shadow: 0 1px 8px rgba(0,0,0,.55); }
+.flight-top { position: absolute; top: 25px; left: 32px; right: 32px; display: flex; justify-content: space-between; align-items: center; font: 10px 'DM Mono', monospace; letter-spacing: .16em; }
+.flight-top button { pointer-events: auto; border: 1px solid rgba(245,236,214,.55); background: rgba(32,43,38,.35); color: inherit; padding: 8px 12px; font: inherit; letter-spacing: .1em; cursor: pointer; }
+.flight-top kbd, .flight-controls kbd { display: inline-grid; place-items: center; min-width: 21px; height: 21px; margin-left: 4px; border: 1px solid rgba(245,236,214,.5); border-radius: 3px; font: 10px 'DM Mono', monospace; }
+.flight-readout { position: absolute; right: 34px; top: 80px; display: flex; flex-direction: column; gap: 9px; font: 9px 'DM Mono', monospace; letter-spacing: .14em; text-align: right; }
+.flight-readout b { font-size: 17px; font-weight: 400; margin-left: 8px; }
+.flight-readout small { opacity: .7; }
+.flight-controls { position: absolute; left: 50%; bottom: 25px; transform: translateX(-50%); display: flex; gap: 17px; align-items: center; white-space: nowrap; font: 8px 'DM Mono', monospace; letter-spacing: .1em; }
+.flight-controls span { display: flex; align-items: center; gap: 3px; }
+.cockpit-frame { position: absolute; inset: 0; border: 18px solid rgba(42,35,27,.35); box-shadow: inset 0 0 100px rgba(25,31,27,.24); }
+@media (max-width: 700px) { .flight-controls { gap: 7px; flex-wrap: wrap; width: 90%; justify-content: center; bottom: 18px; } .flight-top { left: 18px; right: 18px; } .flight-readout { right: 20px; } }
