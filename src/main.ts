@@ -28,7 +28,7 @@ app.innerHTML = `
     <button class="land-button" id="land-button">LAND ON ISLAND <span>↘</span></button>
     <div class="onfoot-hud" id="onfoot-hud">
       <div class="flight-top"><span id="explore-location">FIELD EXPEDITION</span><button id="return-ship">RETURN TO SHIP <kbd>E</kbd></button></div>
-      <div class="explore-card"><span class="eyebrow">FIELD EXPEDITION</span><strong>SEARCH THE ISLAND</strong><p>Look for old-world salvage tucked among the trees. Each cache contains useful airship parts.</p><div class="explore-stats"><span>SALVAGE <b id="salvage-count">0</b> / 18</span><span>PARTS <b id="parts-count">0</b></span></div><div id="explore-prompt">WASD TO WALK · SHIFT TO SPRINT · E TO COLLECT</div></div>
+      <div class="explore-card"><span class="eyebrow">FIELD EXPEDITION</span><strong>SEARCH THE ISLAND</strong><p>Look for old-world salvage tucked among the trees. Each cache contains useful airship parts.</p><div class="explore-stats"><span>SALVAGE <b id="salvage-count">0</b> / 18</span><span>PARTS <b id="parts-count">0</b></span></div><div id="explore-prompt">WASD TO WALK · SHIFT TO SPRINT · E TO COLLECT</div><button id="upgrade-engine" class="upgrade-button">ENGINE UPGRADE · 6 PARTS</button></div>
       <div class="flight-controls"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> MOVE</span><span><kbd>SHIFT</kbd> SPRINT</span><span><kbd>E</kbd> INTERACT</span></div>
     </div>
     <div class="flight-hud" id="flight-hud">
@@ -492,6 +492,7 @@ const exploreLocation = document.querySelector<HTMLElement>('#explore-location')
 const explorePrompt = document.querySelector<HTMLElement>('#explore-prompt')!
 const salvageCountReadout = document.querySelector<HTMLElement>('#salvage-count')!
 const partsCountReadout = document.querySelector<HTMLElement>('#parts-count')!
+const upgradeEngineButton = document.querySelector<HTMLButtonElement>('#upgrade-engine')!
 const player = new THREE.Group()
 const playerBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 0.78, 4, 8), new THREE.MeshStandardMaterial({ color: '#bd8b5d', roughness: 0.9 }))
 playerBody.position.y = 0.86
@@ -508,6 +509,7 @@ let exploring = false
 let landedIsland: THREE.Group | null = null
 let salvageCollected = 0
 let salvageParts = 0
+let engineLevel = 0
 
 function findLandingIsland() {
   return islands.find(island => {
@@ -581,6 +583,22 @@ function setFlying(enabled: boolean) {
     controls.target.copy(ship.position)
   }
 }
+upgradeEngineButton.addEventListener('click', () => {
+  const cost = 6 + engineLevel * 4
+  if (engineLevel >= 3) {
+    explorePrompt.textContent = 'ENGINE FULLY UPGRADED'
+    return
+  }
+  if (salvageParts < cost) {
+    explorePrompt.textContent = `NEED ${cost - salvageParts} MORE AIRSHIP PARTS`
+    return
+  }
+  salvageParts -= cost
+  engineLevel += 1
+  partsCountReadout.textContent = String(salvageParts)
+  upgradeEngineButton.textContent = engineLevel >= 3 ? 'ENGINE FULLY UPGRADED' : `ENGINE MK ${engineLevel + 1} · ${6 + engineLevel * 4} PARTS`
+  explorePrompt.textContent = `ENGINE UPGRADED · FLIGHT SPEED +18%`
+});
 landButton.addEventListener('click', landOnIsland)
 document.querySelector<HTMLButtonElement>('#return-ship')!.addEventListener('click', returnToShip)
 boardButton.addEventListener('click', () => setFlying(true))
@@ -640,7 +658,7 @@ function updateFlight(delta: number) {
   ship.rotation.z = THREE.MathUtils.damp(ship.rotation.z, -turnInput * 0.13 * Math.max(0.25, Math.abs(throttle)), 3.2, delta)
 
   const forward = new THREE.Vector3(1, 0, 0).applyQuaternion(ship.quaternion)
-  const targetVelocity = forward.multiplyScalar(throttle * 6.5)
+  const targetVelocity = forward.multiplyScalar(throttle * (6.5 * (1 + engineLevel * 0.18)))
   velocity.lerp(targetVelocity, 1 - Math.exp(-0.8 * delta))
   verticalSpeed = THREE.MathUtils.damp(verticalSpeed, liftInput * 3.2, 1.6, delta)
 
