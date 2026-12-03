@@ -28,8 +28,8 @@ app.innerHTML = `
     <button class="land-button" id="land-button">LAND ON ISLAND <span>↘</span></button>
     <div class="onfoot-hud" id="onfoot-hud">
       <div class="flight-top"><span id="explore-location">FIELD EXPEDITION</span><button id="return-ship">RETURN TO SHIP <kbd>E</kbd></button></div>
-      <div class="explore-card"><span class="eyebrow">FIELD EXPEDITION</span><strong>SEARCH THE ISLAND</strong><p>Look for old-world salvage tucked among the trees. Each cache contains useful airship parts.</p><div class="explore-stats"><span>SALVAGE <b id="salvage-count">0</b> / 18</span><span>PARTS <b id="parts-count">0</b></span></div><div id="explore-prompt">WASD TO WALK · SHIFT TO SPRINT · E TO COLLECT</div><button id="upgrade-engine" class="upgrade-button">ENGINE UPGRADE · 6 PARTS</button></div>
-      <div class="flight-controls"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> MOVE</span><span><kbd>SHIFT</kbd> SPRINT</span><span><kbd>E</kbd> INTERACT</span></div>
+      <div class="explore-card"><span class="eyebrow">FIELD EXPEDITION</span><strong>SEARCH THE ISLAND</strong><p>Look for old-world salvage tucked among the trees. Each cache contains useful airship parts.</p><div class="explore-stats"><span>SALVAGE <b id="salvage-count">0</b> / 18</span><span>PARTS <b id="parts-count">0</b></span></div><div id="explore-prompt">WASD MOVE · SHIFT SPRINT · DRAG TO LOOK · E INTERACT</div><button id="upgrade-engine" class="upgrade-button">ENGINE UPGRADE · 6 PARTS</button></div>
+      <div class="flight-controls"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> MOVE</span><span><kbd>SHIFT</kbd> SPRINT</span><span>MOUSE DRAG LOOK</span><span><kbd>E</kbd> INTERACT</span></div>
     </div>
     <div class="flight-hud" id="flight-hud">
       <div class="flight-top"><span>SKY-CUTTER · FLIGHT DECK</span><button id="exit-flight">EXIT <kbd>E</kbd></button></div>
@@ -42,7 +42,7 @@ app.innerHTML = `
         <div class="survey-meta"><span id="survey-progress-text">0 OF 6 ISLANDS CHARTED</span><span><b id="chart-credits">0</b> CHARTS</span></div>
         <div class="survey-prompt" id="survey-prompt">FLY CLOSER TO YOUR TARGET</div>
       </div>
-      <div class="flight-controls"><span><kbd>W</kbd><kbd>S</kbd> THROTTLE</span><span><kbd>A</kbd><kbd>D</kbd> STEER</span><span><kbd>SPACE</kbd> CLIMB</span><span><kbd>SHIFT</kbd> DESCEND</span><span><kbd>C</kbd> CAMERA</span><span><kbd>F</kbd> SURVEY</span><span><kbd>L</kbd> LAND</span></div>
+      <div class="flight-controls"><span><kbd>W</kbd><kbd>S</kbd> THROTTLE</span><span><kbd>A</kbd><kbd>D</kbd> STEER</span><span><kbd>SPACE</kbd> CLIMB</span><span><kbd>SHIFT</kbd> DESCEND</span><span><kbd>C</kbd> CAMERA</span><span>MOUSE DRAG LOOK</span><span><kbd>F</kbd> SURVEY</span><span><kbd>L</kbd> LAND</span></div>
       <div class="cockpit-frame"></div>
     </div>
     <div class="vignette"></div>
@@ -478,6 +478,31 @@ renderer.domElement.addEventListener('click', (event) => {
 // Flight state and keyboard controls.
 let flying = false
 let chaseView = true
+// Drag the mouse to orbit the camera while walking or flying.
+let cameraYaw = 0
+let cameraPitch = 0
+let draggingCamera = false
+let lastPointerX = 0
+let lastPointerY = 0
+renderer.domElement.addEventListener('pointerdown', (event) => {
+  if (!flying && !exploring) return
+  draggingCamera = true
+  lastPointerX = event.clientX
+  lastPointerY = event.clientY
+  renderer.domElement.setPointerCapture(event.pointerId)
+})
+renderer.domElement.addEventListener('pointermove', (event) => {
+  if (!draggingCamera) return
+  const dx = event.clientX - lastPointerX
+  const dy = event.clientY - lastPointerY
+  lastPointerX = event.clientX
+  lastPointerY = event.clientY
+  cameraYaw -= dx * 0.005
+  cameraPitch = THREE.MathUtils.clamp(cameraPitch - dy * 0.004, -0.75, 0.85)
+})
+const stopCameraDrag = () => { draggingCamera = false }
+renderer.domElement.addEventListener('pointerup', stopCameraDrag)
+renderer.domElement.addEventListener('pointercancel', stopCameraDrag)
 let throttle = 0
 let verticalSpeed = 0
 const velocity = new THREE.Vector3()
@@ -704,8 +729,10 @@ function updateOnFoot(delta: number) {
     player.position.z -= direction.z
   }
   player.position.y = landedIsland.position.y + 0.2
-  camera.position.lerp(new THREE.Vector3(player.position.x + 5, player.position.y + 5, player.position.z + 7), 1 - Math.exp(-4 * delta))
-  camera.lookAt(player.position.clone().add(new THREE.Vector3(0, 0.9, 0)))
+  const walkTarget = player.position.clone().add(new THREE.Vector3(0, 0.9, 0))
+  const walkOffset = new THREE.Vector3(5, 5 + cameraPitch * 5, 7).applyAxisAngle(new THREE.Vector3(0, 1, 0), cameraYaw)
+  camera.position.lerp(walkTarget.clone().add(walkOffset), 1 - Math.exp(-4 * delta))
+  camera.lookAt(walkTarget)
   const candidates = salvageItems.filter(item => !item.collected && item.island === landedIsland)
   const near = candidates.some(item => item.mesh.getWorldPosition(new THREE.Vector3()).distanceTo(player.position.clone().add(new THREE.Vector3(0, 0.8, 0))) < 1.65)
   if (near) explorePrompt.textContent = 'SALVAGE CACHE NEARBY · PRESS E TO COLLECT'
@@ -764,14 +791,20 @@ function updateFlight(delta: number) {
   }
 
   if (chaseView) {
-    const desired = ship.localToWorld(new THREE.Vector3(-9.5, 4.5, 0))
+    const offset = new THREE.Vector3(-9.5, 4.5 + cameraPitch * 5, 0)
+      .applyQuaternion(ship.quaternion)
+      .applyAxisAngle(new THREE.Vector3(0, 1, 0), cameraYaw)
+    const desired = ship.position.clone().add(offset)
     camera.position.lerp(desired, 1 - Math.exp(-3.5 * delta))
     camera.lookAt(ship.position.clone().add(new THREE.Vector3(0, 1.1, 0)))
   } else {
     const cockpit = ship.localToWorld(new THREE.Vector3(1.15, 1.05, 0))
-    const lookTarget = cockpit.clone().add(new THREE.Vector3(1, 0, 0).applyQuaternion(ship.quaternion))
+    const lookDirection = new THREE.Vector3(1, cameraPitch, 0)
+      .normalize()
+      .applyAxisAngle(new THREE.Vector3(0, 1, 0), cameraYaw)
+      .applyQuaternion(ship.quaternion)
     camera.position.copy(cockpit)
-    camera.lookAt(lookTarget)
+    camera.lookAt(cockpit.clone().add(lookDirection))
   }
 
   const speed = Math.round(velocity.length() * 12)
