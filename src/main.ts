@@ -178,13 +178,13 @@ function createIsland(name: string, x: number, y: number, z: number, radius: num
       const b = ring * segments + ((i + 1) % segments)
       const c = (ring + 1) * segments + i
       const d = (ring + 1) * segments + ((i + 1) % segments)
-      topIndices.push(a, c, b, b, c, d)
+      topIndices.push(a, b, c, b, d, c)
     }
   }
   const topCenter = topVertices.length / 3
   topVertices.push(0, 0.13, 0)
   topColors.push(0.56, 0.64, 0.42)
-  for (let i = 0; i < segments; i++) topIndices.push(topCenter, i, (i + 1) % segments)
+  for (let i = 0; i < segments; i++) topIndices.push(topCenter, (i + 1) % segments, i)
   const topGeometry = new THREE.BufferGeometry()
   topGeometry.setAttribute('position', new THREE.Float32BufferAttribute(topVertices, 3))
   topGeometry.setAttribute('color', new THREE.Float32BufferAttribute(topColors, 3))
