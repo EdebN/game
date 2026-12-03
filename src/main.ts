@@ -24,6 +24,13 @@ app.innerHTML = `
       <div class="weather"><span class="weather-sun">☼</span><div><span class="eyebrow">WEATHER</span><strong>GOLDEN CALM</strong></div></div>
     </div>
     <div class="crosshair"><span></span><span></span></div>
+    <button class="board-button" id="board-button">BOARD THE SKY-CUTTER <span>↗</span></button>
+    <div class="flight-hud" id="flight-hud">
+      <div class="flight-top"><span>SKY-CUTTER · FLIGHT DECK</span><button id="exit-flight">EXIT <kbd>E</kbd></button></div>
+      <div class="flight-readout"><span>SPEED <b id="speed-readout">0</b> <small>km/h</small></span><span>ALTITUDE <b id="flight-altitude">2,480</b> <small>m</small></span></div>
+      <div class="flight-controls"><span><kbd>W</kbd><kbd>S</kbd> THROTTLE</span><span><kbd>A</kbd><kbd>D</kbd> STEER</span><span><kbd>SPACE</kbd> CLIMB</span><span><kbd>SHIFT</kbd> DESCEND</span><span><kbd>C</kbd> CAMERA</span></div>
+      <div class="cockpit-frame"></div>
+    </div>
     <div class="vignette"></div>
   </div>
 `
@@ -98,6 +105,8 @@ function createIsland(name: string, x: number, y: number, z: number, radius: num
   island.position.set(x, y, z)
   island.userData.name = name
   island.userData.baseY = y
+  island.userData.radius = radius
+  island.userData.terrainHeight = height
 
   const segments = 11 + Math.floor(rand() * 5)
   const points: THREE.Vector2[] = []
@@ -433,17 +442,109 @@ renderer.domElement.addEventListener('click', (event) => {
   }
 })
 
+// Flight state and keyboard controls.
+let flying = false
+let chaseView = true
+let throttle = 0
+let verticalSpeed = 0
+const velocity = new THREE.Vector3()
+const pressed = new Set<string>()
+const boardButton = document.querySelector<HTMLButtonElement>('#board-button')!
+const flightHud = document.querySelector<HTMLDivElement>('#flight-hud')!
+const speedReadout = document.querySelector<HTMLElement>('#speed-readout')!
+const altitudeReadout = document.querySelector<HTMLElement>('#flight-altitude')!
+
+function setFlying(enabled: boolean) {
+  flying = enabled
+  boardButton.style.display = enabled ? 'none' : 'block'
+  flightHud.style.display = enabled ? 'block' : 'none'
+  controls.enabled = !enabled
+  if (enabled) {
+    velocity.set(0, 0, 0)
+    throttle = 0
+    verticalSpeed = 0
+    camera.position.copy(ship.localToWorld(new THREE.Vector3(-8, 4.2, 0)))
+    camera.lookAt(ship.position)
+  } else {
+    controls.target.copy(ship.position)
+  }
+}
+boardButton.addEventListener('click', () => setFlying(true))
+document.querySelector<HTMLButtonElement>('#exit-flight')!.addEventListener('click', () => setFlying(false))
+
+window.addEventListener('keydown', (event) => {
+  const key = event.key.toLowerCase()
+  if (['w', 'a', 's', 'd', ' ', 'shift', 'e', 'c'].includes(key)) event.preventDefault()
+  pressed.add(key)
+  if (key === 'e' && !event.repeat) setFlying(!flying)
+  if (key === 'c' && flying && !event.repeat) chaseView = !chaseView
+})
+window.addEventListener('keyup', (event) => pressed.delete(event.key.toLowerCase()))
+window.addEventListener('blur', () => pressed.clear())
+
+function updateFlight(delta: number) {
+  const forwardInput = (pressed.has('w') ? 1 : 0) - (pressed.has('s') ? 1 : 0)
+  const turnInput = (pressed.has('d') ? 1 : 0) - (pressed.has('a') ? 1 : 0)
+  const liftInput = (pressed.has(' ') ? 1 : 0) - (pressed.has('shift') ? 1 : 0)
+
+  throttle = THREE.MathUtils.damp(throttle, forwardInput, 1.15, delta)
+  ship.rotation.y -= turnInput * (0.55 + Math.abs(throttle) * 0.48) * delta
+  ship.rotation.z = THREE.MathUtils.damp(ship.rotation.z, -turnInput * 0.13 * Math.max(0.25, Math.abs(throttle)), 3.2, delta)
+
+  const forward = new THREE.Vector3(1, 0, 0).applyQuaternion(ship.quaternion)
+  const targetVelocity = forward.multiplyScalar(throttle * 6.5)
+  velocity.lerp(targetVelocity, 1 - Math.exp(-0.8 * delta))
+  verticalSpeed = THREE.MathUtils.damp(verticalSpeed, liftInput * 3.2, 1.6, delta)
+
+  const previous = ship.position.clone()
+  ship.position.addScaledVector(velocity, delta)
+  ship.position.y += verticalSpeed * delta
+
+  // Keep the ship from passing through the main island masses.
+  for (const island of islands) {
+    const dx = ship.position.x - island.position.x
+    const dz = ship.position.z - island.position.z
+    const horizontal = Math.hypot(dx, dz)
+    const vertical = ship.position.y - island.position.y
+    const radius = Number(island.userData.radius) + 2.1
+    const halfHeight = Number(island.userData.terrainHeight) + 2.2
+    if (horizontal < radius && vertical > -halfHeight && vertical < 2.5) {
+      ship.position.copy(previous)
+      velocity.multiplyScalar(-0.18)
+      break
+    }
+  }
+
+  if (chaseView) {
+    const desired = ship.localToWorld(new THREE.Vector3(-9.5, 4.5, 0))
+    camera.position.lerp(desired, 1 - Math.exp(-3.5 * delta))
+    camera.lookAt(ship.position.clone().add(new THREE.Vector3(0, 1.1, 0)))
+  } else {
+    const cockpit = ship.localToWorld(new THREE.Vector3(1.15, 1.05, 0))
+    const lookTarget = cockpit.clone().add(new THREE.Vector3(1, 0, 0).applyQuaternion(ship.quaternion))
+    camera.position.copy(cockpit)
+    camera.lookAt(lookTarget)
+  }
+
+  const speed = Math.round(velocity.length() * 12)
+  speedReadout.textContent = String(speed)
+  altitudeReadout.textContent = String(Math.round(ship.position.y * 100))
+}
+
 const clock = new THREE.Clock()
 function animate() {
   requestAnimationFrame(animate)
   const elapsed = clock.getElapsedTime()
-  controls.update()
+  if (flying) updateFlight(Math.min(clock.getDelta(), 0.05))
+  else controls.update()
   islands.forEach((island, i) => {
     island.position.y = island.userData.baseY + Math.sin(elapsed * 0.55 + i * 1.7) * 0.12
     island.rotation.y = Math.sin(elapsed * 0.12 + i) * 0.012
   })
-  ship.position.y = ship.userData.baseY + Math.sin(elapsed * 0.8) * 0.16
-  ship.rotation.z = Math.sin(elapsed * 0.55) * 0.018
+  if (!flying) {
+    ship.position.y = ship.userData.baseY + Math.sin(elapsed * 0.8) * 0.16
+    ship.rotation.z = Math.sin(elapsed * 0.55) * 0.018
+  }
   rotors.forEach((rotor, i) => { rotor.rotation.x = elapsed * (i % 2 ? -10 : 10) })
   clouds.forEach((cloud, i) => {
     cloud.position.x = cloud.userData.baseX + Math.sin(elapsed * 0.07 + i) * 0.65
