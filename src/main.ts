@@ -634,6 +634,43 @@ roofRidge.position.set(0.08, 0.57, 0)
 cabin.add(roofRidge)
 ship.add(cabin)
 
+// The cabin is dressed like a tiny working vessel, not an empty wooden box.
+const cabinInterior = new THREE.Group()
+cabinInterior.position.copy(cabin.position)
+const consoleBody = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.24, 0.46), darkTimber)
+consoleBody.position.set(0.05, 0.18, 0.18)
+cabinInterior.add(consoleBody)
+for (let i = 0; i < 3; i++) {
+  const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.035, 16), brass)
+  dial.rotation.x = Math.PI / 2
+  dial.position.set(-0.2 + i * 0.24, 0.34, 0.39)
+  cabinInterior.add(dial)
+  const needle = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.07, 0.018), canvas)
+  needle.position.set(-0.2 + i * 0.24, 0.34, 0.415)
+  needle.rotation.z = (i - 1) * 0.45
+  cabinInterior.add(needle)
+}
+const helmStem = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.48, 8), brass)
+helmStem.position.set(-0.42, 0.45, -0.15)
+cabinInterior.add(helmStem)
+const helm = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.035, 8, 24), darkTimber)
+helm.position.set(-0.42, 0.68, -0.15)
+helm.rotation.x = Math.PI / 2
+cabinInterior.add(helm)
+for (let i = 0; i < 4; i++) {
+  const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.62, 0.035), brass)
+  spoke.position.copy(helm.position)
+  spoke.rotation.z = i * Math.PI / 4
+  cabinInterior.add(spoke)
+}
+const pilotSeat = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.62, 0.16), darkTimber)
+pilotSeat.position.set(0.38, 0.28, -0.28)
+cabinInterior.add(pilotSeat)
+ship.add(cabinInterior)
+const bowLampGlow = new THREE.PointLight('#ffd18a', 0.7, 5)
+bowLampGlow.position.set(2.55, -0.05, 0)
+ship.add(bowLampGlow)
+
 // Large, softly rounded envelope above the deck.
 const envelope = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), canvas)
 envelope.scale.set(2.75, 1.12, 1.12)
@@ -1025,6 +1062,24 @@ function createPassenger() {
   const hatTop = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.28, 14), leather)
   hatTop.position.y = 1.67
   actor.add(hatTop)
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.07, 7, 16), leather)
+  collar.position.y = 1.02
+  collar.rotation.x = Math.PI / 2
+  actor.add(collar)
+  const eyes = new THREE.MeshStandardMaterial({ color: '#302b26', roughness: 0.8 })
+  for (const side of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), eyes)
+    eye.position.set(side * 0.08, 1.3, 0.215)
+    actor.add(eye)
+  }
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), skin)
+  nose.position.set(0, 1.23, 0.23)
+  actor.add(nose)
+  for (const side of [-1, 1]) {
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.28, 3, 6), leather)
+    leg.position.set(side * 0.14, 0.36, 0)
+    actor.add(leg)
+  }
   for (const side of [-1, 1]) {
     const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.36, 3, 7), coatMat)
     arm.position.set(side * 0.31, 0.75, 0)
@@ -1099,6 +1154,29 @@ hatCrown.position.y = 0.17
 playerHat.add(hatBrim, hatCrown)
 playerHat.position.y = 1.69
 player.add(playerHat)
+// A little expedition kit: collar, scarf, face and proper trouser legs.
+const playerCollar = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.075, 7, 16), playerLeather)
+playerCollar.position.y = 1.18
+playerCollar.rotation.x = Math.PI / 2
+player.add(playerCollar)
+const playerScarf = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.42, 0.07), new THREE.MeshStandardMaterial({ color: '#d29a62', roughness: 0.9 }))
+playerScarf.position.set(-0.23, 0.98, 0.08)
+playerScarf.rotation.z = -0.28
+player.add(playerScarf)
+for (const side of [-1, 1]) {
+  const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.115, 0.38, 3, 7), playerLeather)
+  leg.position.set(side * 0.14, 0.43, 0)
+  player.add(leg)
+}
+const eyeMaterial = new THREE.MeshStandardMaterial({ color: '#342e27', roughness: 0.7 })
+for (const side of [-1, 1]) {
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.027, 8, 6), eyeMaterial)
+  eye.position.set(side * 0.085, 1.51, 0.222)
+  player.add(eye)
+}
+const nose = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), playerSkin)
+nose.position.set(0, 1.43, 0.235)
+player.add(nose)
 for (const side of [-1, 1]) {
   const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.38, 3, 7), playerCloth)
   arm.position.set(side * 0.31, 0.83, 0)
