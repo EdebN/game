@@ -527,3 +527,108 @@ html, body, #app { width: 100%; height: 100%; margin: 0; overflow: hidden; }
   .survey-panel, .explore-card { top: 72px; left: 18px; }
   .flight-top { left: 18px; right: 18px; }
 }
+
+
+/* New-game title screen and short in-world field guide */
+.start-screen {
+  position: absolute;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    linear-gradient(90deg, rgba(30,48,43,.66), rgba(30,48,43,.26) 58%, rgba(30,48,43,.08)),
+    linear-gradient(0deg, rgba(24,39,36,.35), transparent 58%);
+  color: #f7efd9;
+}
+.start-card {
+  width: min(560px, 90vw);
+  margin-right: auto;
+  margin-left: clamp(0px, 7vw, 110px);
+  padding: clamp(28px, 5vw, 58px);
+  border-left: 1px solid rgba(242,218,169,.6);
+  background: linear-gradient(110deg, rgba(31,48,42,.62), rgba(31,48,42,.1));
+  backdrop-filter: blur(5px);
+  box-shadow: 24px 24px 90px rgba(22,33,30,.12);
+}
+.start-card .eyebrow {
+  color: #e5c98e;
+  font-size: 9px;
+  letter-spacing: .24em;
+}
+.start-card h1 {
+  margin: 20px 0 16px;
+  max-width: 480px;
+  color: #fff4dc;
+  font: 500 clamp(42px, 6.2vw, 76px)/.96 'Playfair Display', Georgia, serif;
+  letter-spacing: -.045em;
+}
+.start-card p {
+  max-width: 390px;
+  margin: 0;
+  color: rgba(255,246,224,.83);
+  font-size: 14px;
+  line-height: 1.8;
+}
+.start-card button, .tutorial-card button {
+  margin-top: 30px;
+  padding: 14px 18px;
+  border: 1px solid rgba(239,211,157,.68);
+  background: rgba(219,190,132,.17);
+  color: #fff1d2;
+  font: 9px 'DM Mono', monospace;
+  letter-spacing: .15em;
+  cursor: pointer;
+  transition: background .2s ease, transform .2s ease;
+}
+.start-card button:hover, .tutorial-card button:hover {
+  transform: translateY(-2px);
+  background: rgba(219,190,132,.3);
+}
+.start-card button span { margin-left: 18px; }
+.start-card small {
+  display: block;
+  margin-top: 26px;
+  color: rgba(255,246,224,.55);
+  font: 8px 'DM Mono', monospace;
+  letter-spacing: .12em;
+}
+.tutorial-card {
+  display: none;
+  position: absolute;
+  z-index: 12;
+  left: 50%;
+  top: 50%;
+  width: min(440px, calc(100vw - 36px));
+  padding: 28px 30px 24px;
+  transform: translate(-50%, -50%);
+  border: 1px solid rgba(242,218,169,.4);
+  background: linear-gradient(145deg, rgba(36,53,45,.94), rgba(34,46,40,.9));
+  color: #fff2d6;
+  box-shadow: 0 24px 90px rgba(17,28,24,.38);
+  backdrop-filter: blur(18px);
+}
+.tutorial-card .eyebrow {
+  color: #d6b87e;
+  font-size: 8px;
+}
+.tutorial-card strong {
+  display: block;
+  margin-top: 15px;
+  font: 500 28px 'Playfair Display', Georgia, serif;
+}
+.tutorial-card p {
+  margin: 12px 0 0;
+  color: rgba(255,246,224,.8);
+  font-size: 13px;
+  line-height: 1.8;
+}
+.tutorial-card button { margin-top: 22px; }
+.world:not(.flight-mode):not(.explore-mode) .start-screen ~ .intro { opacity: 1; }
+@media (max-width: 700px) {
+  .start-card { margin: 0; padding: 28px 22px; }
+  .start-card h1 { font-size: 46px; }
+  .start-card p { font-size: 12px; }
+  .tutorial-card { padding: 23px 22px; }
+}
