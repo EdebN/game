@@ -846,6 +846,60 @@ const sunDisc = new THREE.Mesh(
 sunDisc.position.set(-32, 24, -65)
 scene.add(sunDisc)
 
+
+// Distant sky-isles soften the edge of the playable archipelago and give the horizon scale.
+const distantIsles: THREE.Group[] = []
+const distantGrass = new THREE.MeshStandardMaterial({ color: '#71866b', roughness: 1, flatShading: true })
+const distantStone = new THREE.MeshStandardMaterial({ color: '#777b78', roughness: 1, flatShading: true })
+for (let i = 0; i < 9; i++) {
+  const angle = (i / 9) * Math.PI * 2 + 0.22
+  const distance = 76 + rand() * 25
+  const isle = new THREE.Group()
+  const radius = 2.8 + rand() * 3.2
+  const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(radius, 1), distantGrass)
+  crown.scale.set(1.35, 0.32, 1.05)
+  crown.position.y = 0.25
+  isle.add(crown)
+  const underside = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.82, radius * 2.5, 7, 2), distantStone)
+  underside.position.y = -radius * 1.05
+  underside.rotation.y = rand() * Math.PI
+  isle.add(underside)
+  isle.position.set(Math.cos(angle) * distance, -3 + rand() * 24, Math.sin(angle) * distance)
+  isle.rotation.y = rand() * Math.PI
+  isle.userData.baseY = isle.position.y
+  isle.userData.phase = rand() * Math.PI * 2
+  scene.add(isle)
+  distantIsles.push(isle)
+}
+
+// Small migrating bird silhouettes add a little motion to the open sky.
+const birdFlocks: THREE.Group[] = []
+const birdMaterial = new THREE.MeshBasicMaterial({ color: '#53645d', transparent: true, opacity: 0.68, side: THREE.DoubleSide })
+for (let flock = 0; flock < 4; flock++) {
+  const group = new THREE.Group()
+  for (let bird = 0; bird < 5; bird++) {
+    const shape = new THREE.Group()
+    const wingGeometry = new THREE.BufferGeometry()
+    wingGeometry.setAttribute('position', new THREE.Float32BufferAttribute([
+      -0.42, 0, 0, 0, 0.12, 0.02, 0.42, 0, 0,
+      0, 0.12, 0.02, 0, 0, -0.04, 0.42, 0, 0
+    ], 3))
+    wingGeometry.setIndex([0, 1, 2, 1, 4, 5])
+    wingGeometry.computeVertexNormals()
+    const wings = new THREE.Mesh(wingGeometry, birdMaterial)
+    wings.scale.setScalar(0.34 + rand() * 0.12)
+    shape.add(wings)
+    shape.position.set((bird - 2) * 0.8, (rand() - 0.5) * 0.35, (rand() - 0.5) * 0.7)
+    group.add(shape)
+  }
+  group.position.set(-38 + flock * 22, 17 + rand() * 15, -48 + rand() * 65)
+  group.userData.originX = group.position.x
+  group.userData.originZ = group.position.z
+  group.userData.phase = rand() * Math.PI * 2
+  scene.add(group)
+  birdFlocks.push(group)
+}
+
 const raycaster = new THREE.Raycaster()
 const pointer = new THREE.Vector2()
 const locationName = document.querySelector<HTMLElement>('#location-name')!
@@ -1485,6 +1539,16 @@ function animate() {
   clouds.forEach((cloud, i) => {
     cloud.position.x = cloud.userData.baseX + Math.sin(elapsed * 0.035 + i * 0.8) * 1.15
     cloud.position.z = cloud.userData.baseZ + Math.cos(elapsed * 0.028 + i * 0.7) * 0.75
+  })
+  distantIsles.forEach((isle, i) => {
+    isle.position.y = isle.userData.baseY + Math.sin(elapsed * 0.22 + isle.userData.phase) * 0.38
+    isle.rotation.z = Math.sin(elapsed * 0.12 + i) * 0.018
+  })
+  birdFlocks.forEach((flock, i) => {
+    const phase = elapsed * 0.12 + flock.userData.phase
+    flock.position.x = flock.userData.originX + Math.sin(phase) * 5
+    flock.position.z = flock.userData.originZ + Math.cos(phase * 0.7) * 3
+    flock.rotation.y = Math.sin(phase) * 0.18
   })
   dust.rotation.y = elapsed * 0.003
   renderer.render(scene, camera)
