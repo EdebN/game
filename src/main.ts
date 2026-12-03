@@ -637,7 +637,7 @@ function createPassenger() {
   const scarf = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.11, 0.18), new THREE.MeshStandardMaterial({ color: '#b76d55', roughness: 0.8 }))
   scarf.position.set(0, 0.95, 0)
   actor.add(scarf)
-  actor.position.set(island.position.x + Number(island.userData.radius) * 0.12, island.position.y + 0.2, island.position.z + Number(island.userData.radius) * 0.12)
+  actor.position.set(island.position.x - Number(island.userData.radius) * 0.20, island.position.y + 0.2, island.position.z - Number(island.userData.radius) * 0.18)
   scene.add(actor)
   passengerActor = actor
   updatePassengerUI()
@@ -690,6 +690,7 @@ let landedIsland: THREE.Group | null = null
 let salvageCollected = 0
 let salvageParts = 0
 let engineLevel = 0
+createPassenger()
 
 function findLandingIsland() {
   return islands.find(island => {
