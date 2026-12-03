@@ -320,3 +320,210 @@ html, body, #app { width: 100%; height: 100%; margin: 0; overflow: hidden; }
   line-height: 1.5;
   font-weight: 500;
 }
+
+
+/* Art direction pass: warm, illustrated expedition journal */
+:root {
+  color: #f5eedc;
+  background: #a9c5c8;
+}
+.world {
+  background:
+    radial-gradient(ellipse at 52% 42%, rgba(250,236,195,.2), transparent 48%),
+    linear-gradient(180deg, #a9c5c8 0%, #d5d8c6 58%, #e6d8bb 100%);
+}
+.world canvas {
+  filter: saturate(1.12) contrast(1.035);
+}
+.world::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(255,244,216,.13), transparent 28%, transparent 72%, rgba(43,57,47,.11)),
+    radial-gradient(ellipse at 50% 48%, transparent 48%, rgba(44,58,53,.12) 100%);
+  mix-blend-mode: soft-light;
+}
+.hud {
+  padding: 25px 42px;
+}
+.brand {
+  gap: 14px;
+  color: #263c39;
+}
+.brand-mark {
+  width: 42px;
+  height: 42px;
+  border-color: rgba(45,62,54,.45);
+  background: rgba(242,235,211,.22);
+  box-shadow: inset 0 0 0 4px rgba(242,235,211,.12);
+  font-size: 25px;
+}
+.brand strong {
+  font-size: 11px;
+  letter-spacing: .2em;
+}
+.eyebrow {
+  letter-spacing: .2em;
+}
+.coordinates {
+  padding: 10px 13px;
+  border: 1px solid rgba(43,61,55,.18);
+  background: rgba(235,235,214,.24);
+  backdrop-filter: blur(8px);
+  font-size: 9px;
+}
+.intro {
+  top: 23%;
+  width: min(390px, 38vw);
+  color: #263d38;
+  text-shadow: 0 2px 28px rgba(246,238,211,.5);
+}
+.intro .eyebrow {
+  color: #786c4e;
+  font-size: 9px;
+  margin-bottom: 18px;
+}
+.intro h1 {
+  font-size: clamp(48px, 5.7vw, 78px);
+  line-height: .94;
+  letter-spacing: -.055em;
+  text-shadow: 0 2px 1px rgba(255,249,225,.22);
+}
+.intro p {
+  max-width: 305px;
+  margin-top: 22px;
+  color: rgba(38,61,56,.82);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.hint {
+  margin-top: 38px;
+  color: rgba(38,61,56,.72);
+  font-size: 8px;
+  letter-spacing: .16em;
+}
+.bottom-hud {
+  padding: 26px 42px 32px;
+  background: linear-gradient(0deg, rgba(228,224,202,.78), rgba(228,224,202,0));
+}
+.bottom-hud strong {
+  font-size: 10px;
+  letter-spacing: .14em;
+}
+.altitude {
+  border-color: rgba(41,63,61,.18);
+}
+.board-button, .land-button {
+  border-radius: 2px;
+  box-shadow: 0 12px 36px rgba(34,43,36,.17), inset 0 1px rgba(255,255,255,.7);
+  letter-spacing: .16em;
+  transition: transform .22s ease, background .22s ease, box-shadow .22s ease;
+}
+.board-button {
+  bottom: 112px;
+  padding: 15px 23px;
+  background: rgba(245,237,215,.91);
+}
+.board-button:hover {
+  background: #fff6df;
+  box-shadow: 0 16px 42px rgba(34,43,36,.22);
+}
+.flight-hud, .onfoot-hud {
+  background: linear-gradient(180deg, rgba(22,36,32,.16), transparent 25%, transparent 72%, rgba(22,36,32,.18));
+}
+.flight-top {
+  top: 25px;
+  left: 38px;
+  right: 38px;
+  font-size: 9px;
+  letter-spacing: .2em;
+}
+.flight-top button {
+  border-radius: 2px;
+  background: rgba(30,43,37,.58);
+  border-color: rgba(245,236,214,.35);
+  backdrop-filter: blur(10px);
+}
+.flight-readout {
+  top: 90px;
+  right: 40px;
+  padding: 16px 18px;
+  border: 1px solid rgba(245,236,214,.2);
+  background: rgba(31,46,40,.34);
+  backdrop-filter: blur(12px);
+}
+.survey-panel, .explore-card {
+  border: 1px solid rgba(244,231,202,.27);
+  border-radius: 3px;
+  background: linear-gradient(145deg, rgba(36,51,43,.78), rgba(36,48,43,.61));
+  box-shadow: 0 16px 50px rgba(25,37,31,.18), inset 0 1px rgba(255,255,255,.08);
+  backdrop-filter: blur(16px) saturate(1.15);
+}
+.survey-panel {
+  top: 95px;
+  left: 38px;
+  padding: 20px 21px 17px;
+}
+.survey-panel > strong, .explore-card > strong {
+  font-size: 22px;
+  letter-spacing: .01em;
+}
+.survey-panel p, .explore-card p {
+  font-size: 12px;
+  line-height: 1.7;
+}
+.survey-progress {
+  height: 4px;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.survey-progress span {
+  border-radius: inherit;
+  background: linear-gradient(90deg, #d5b879, #f1dfaa);
+  box-shadow: 0 0 12px rgba(232,199,131,.28);
+}
+.land-button {
+  bottom: 96px;
+  padding: 14px 22px;
+  background: rgba(38,55,44,.88);
+}
+.explore-card {
+  top: 95px;
+  left: 38px;
+  padding: 20px 21px 17px;
+}
+.explore-stats {
+  border-color: rgba(255,255,255,.13);
+}
+.contract-line {
+  border-color: rgba(255,255,255,.13);
+  padding: 12px 0;
+}
+.upgrade-button {
+  border-radius: 2px;
+  border-color: rgba(244,212,147,.38);
+  background: linear-gradient(110deg, rgba(220,188,125,.16), rgba(220,188,125,.06));
+  transition: background .2s ease, border-color .2s ease;
+}
+.upgrade-button:hover {
+  background: rgba(220,188,125,.25);
+  border-color: rgba(244,212,147,.65);
+}
+.crosshair {
+  opacity: .22;
+}
+.vignette {
+  box-shadow: inset 0 0 180px rgba(42,61,59,.16);
+}
+@media (max-width: 700px) {
+  .hud { padding: 18px; }
+  .brand-mark { width: 35px; height: 35px; }
+  .intro { width: 80%; top: 22%; }
+  .intro h1 { font-size: clamp(43px, 12vw, 58px); }
+  .bottom-hud { padding: 18px 20px 23px; }
+  .survey-panel, .explore-card { top: 72px; left: 18px; }
+  .flight-top { left: 18px; right: 18px; }
+}
