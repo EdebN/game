@@ -28,12 +28,17 @@ app.innerHTML = `
     <button class="land-button" id="land-button">LAND ON ISLAND <span>↘</span></button>
     <div class="onfoot-hud" id="onfoot-hud">
       <div class="flight-top"><span id="explore-location">FIELD EXPEDITION</span><button id="return-ship">RETURN TO SHIP <kbd>E</kbd></button></div>
-      <div class="explore-card"><span class="eyebrow">FIELD EXPEDITION</span><strong>SEARCH THE ISLAND</strong><p>Look for old-world salvage tucked among the trees. Each cache contains useful airship parts.</p><div class="explore-stats"><span>SALVAGE <b id="salvage-count">0</b> / 18</span><span>PARTS <b id="parts-count">0</b></span></div><div id="explore-prompt">WASD MOVE · SHIFT SPRINT · DRAG TO LOOK · E INTERACT</div><button id="upgrade-engine" class="upgrade-button">ENGINE UPGRADE · 6 PARTS</button></div>
+      <div class="explore-card"><span class="eyebrow">FIELD EXPEDITION</span><strong>SEARCH THE ISLAND</strong><p>Look for old-world salvage tucked among the trees. Each cache contains useful airship parts.</p><div class="contract-line"><span>PASSENGER CONTRACT</span><b id="passenger-status">FIND YOUR FIRST FARE</b></div><div class="explore-stats"><span>SALVAGE <b id="salvage-count">0</b> / 18</span><span>PARTS <b id="parts-count">0</b></span></div><div id="explore-prompt">WASD MOVE · SHIFT SPRINT · DRAG TO LOOK · E INTERACT</div><button id="upgrade-engine" class="upgrade-button">ENGINE UPGRADE · 6 PARTS</button></div>
       <div class="flight-controls"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> MOVE</span><span><kbd>SHIFT</kbd> SPRINT</span><span>MOUSE DRAG LOOK</span><span><kbd>E</kbd> INTERACT</span></div>
     </div>
     <div class="flight-hud" id="flight-hud">
       <div class="flight-top"><span>SKY-CUTTER · FLIGHT DECK</span><button id="exit-flight">EXIT <kbd>E</kbd></button></div>
       <div class="flight-readout"><span>SPEED <b id="speed-readout">0</b> <small>km/h</small></span><span>ALTITUDE <b id="flight-altitude">2,480</b> <small>m</small></span></div>
+      <div class="survey-panel">
+        <span class="eyebrow">PASSENGER ROUTE</span>
+        <strong id="passenger-flight-status">NO PASSENGER ABOARD</strong>
+        <p id="passenger-flight-description">Land at the marked pickup island to collect your first fare.</p>
+      </div>
       <div class="survey-panel">
         <span class="eyebrow">ACTIVE CHARTING CONTRACT</span>
         <strong id="survey-target">LITTLE HAVEN</strong>
@@ -115,6 +120,17 @@ const leafMaterials = ['#526d4c', '#6f8455', '#879566'].map(color =>
 const islands: THREE.Group[] = []
 type SalvageItem = { mesh: THREE.Group; island: THREE.Group; collected: boolean }
 const salvageItems: SalvageItem[] = []
+type PassengerContract = { name: string; from: string; to: string; reward: number; parts: number }
+const passengerContracts: PassengerContract[] = [
+  { name: 'Mira Vale', from: 'Morrow Isle', to: 'Fernwake', reward: 120, parts: 4 },
+  { name: 'Tobin Reed', from: 'The Lantern', to: 'Little Haven', reward: 160, parts: 5 },
+  { name: 'Ada Wren', from: 'Old Crown', to: 'The Far Shelf', reward: 200, parts: 6 }
+]
+let passengerIndex = 0
+let passengerAboard = false
+let passengerDelivered = 0
+let passengerActor: THREE.Group | null = null
+let passengerShipModel: THREE.Group | null = null
 
 function createIsland(name: string, x: number, y: number, z: number, radius: number, height: number, treeCount: number) {
   const island = new THREE.Group()
@@ -582,6 +598,80 @@ function attemptSurvey() {
 }
 updateSurveyUI()
 
+const passengerStatus = document.querySelector<HTMLElement>('#passenger-status')!
+const passengerFlightStatus = document.querySelector<HTMLElement>('#passenger-flight-status')!
+const passengerFlightDescription = document.querySelector<HTMLElement>('#passenger-flight-description')!
+function activePassenger() { return passengerContracts[passengerIndex] || null }
+function passengerIsland(name: string) { return islands.find(island => island.userData.name === name) || null }
+function updatePassengerUI() {
+  const contract = activePassenger()
+  if (!contract) {
+    passengerStatus.textContent = `ALL FARES DELIVERED · ${passengerDelivered}/3`
+    passengerFlightStatus.textContent = 'ROUTE BOARD COMPLETE'
+    passengerFlightDescription.textContent = 'Every passenger has reached their destination.'
+    return
+  }
+  if (passengerAboard) {
+    passengerStatus.textContent = `DELIVER ${contract.name.toUpperCase()} TO ${contract.to.toUpperCase()}`
+    passengerFlightStatus.textContent = `PASSENGER ABOARD · ${contract.name.toUpperCase()}`
+    passengerFlightDescription.textContent = `Land at ${contract.to}. Fare: ${contract.reward} charts and ${contract.parts} parts.`
+  } else {
+    passengerStatus.textContent = `PICK UP ${contract.name.toUpperCase()} AT ${contract.from.toUpperCase()}`
+    passengerFlightStatus.textContent = `PICKUP · ${contract.name.toUpperCase()}`
+    passengerFlightDescription.textContent = `Land at ${contract.from} and find your passenger. Fare: ${contract.reward} charts and ${contract.parts} parts.`
+  }
+}
+function createPassenger() {
+  if (passengerActor) passengerActor.removeFromParent()
+  const contract = activePassenger()
+  if (!contract) { passengerActor = null; updatePassengerUI(); return }
+  const island = passengerIsland(contract.from)
+  if (!island) return
+  const actor = new THREE.Group()
+  const coat = new THREE.Mesh(new THREE.CapsuleGeometry(0.25, 0.58, 3, 7), new THREE.MeshStandardMaterial({ color: '#9a7655', roughness: 0.95 }))
+  coat.position.y = 0.68
+  actor.add(coat)
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 12, 10), new THREE.MeshStandardMaterial({ color: '#d4ae86', roughness: 0.9 }))
+  head.position.y = 1.2
+  actor.add(head)
+  const scarf = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.11, 0.18), new THREE.MeshStandardMaterial({ color: '#b76d55', roughness: 0.8 }))
+  scarf.position.set(0, 0.95, 0)
+  actor.add(scarf)
+  actor.position.set(island.position.x + Number(island.userData.radius) * 0.12, island.position.y + 0.2, island.position.z + Number(island.userData.radius) * 0.12)
+  scene.add(actor)
+  passengerActor = actor
+  updatePassengerUI()
+}
+function boardPassenger() {
+  const contract = activePassenger()
+  if (!contract || passengerAboard || !passengerActor || !landedIsland || landedIsland.userData.name !== contract.from) return false
+  if (passengerActor.position.distanceTo(player.position) > 2.5) return false
+  passengerAboard = true
+  passengerShipModel = passengerActor
+  passengerActor.removeFromParent()
+  passengerActor.position.set(-0.35, 0.85, 0.52)
+  passengerActor.scale.setScalar(0.72)
+  ship.add(passengerActor)
+  passengerActor = null
+  explorePrompt.textContent = `${contract.name.toUpperCase()} BOARDED · TAKE THEM TO ${contract.to.toUpperCase()}`
+  updatePassengerUI()
+  return true
+}
+function deliverPassenger() {
+  const contract = activePassenger()
+  if (!contract || !passengerAboard || !landedIsland || landedIsland.userData.name !== contract.to) return
+  passengerAboard = false
+  passengerDelivered += 1
+  chartCredits += contract.reward
+  salvageParts += contract.parts
+  passengerShipModel?.removeFromParent()
+  passengerShipModel = null
+  passengerIndex += 1
+  partsCountReadout.textContent = String(salvageParts)
+  chartCreditsReadout.textContent = String(chartCredits)
+  explorePrompt.textContent = `FARE DELIVERED · +${contract.reward} CHARTS · +${contract.parts} PARTS`
+  createPassenger()
+}
 const upgradeEngineButton = document.querySelector<HTMLButtonElement>('#upgrade-engine')!
 const player = new THREE.Group()
 const playerBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 0.78, 4, 8), new THREE.MeshStandardMaterial({ color: '#bd8b5d', roughness: 0.9 }))
@@ -626,7 +716,8 @@ function landOnIsland() {
   landButton.style.display = 'none'
   onfootHud.style.display = 'block'
   exploreLocation.textContent = String(island.userData.name).toUpperCase()
-  explorePrompt.textContent = 'WASD TO WALK · SHIFT TO SPRINT · E TO COLLECT'
+  explorePrompt.textContent = 'WASD MOVE · SHIFT SPRINT · DRAG TO LOOK · E INTERACT'
+  deliverPassenger()
   controls.enabled = false
   camera.position.set(player.position.x + 5, player.position.y + 5, player.position.z + 7)
   camera.lookAt(player.position.clone().add(new THREE.Vector3(0, 1, 0)))
@@ -641,6 +732,7 @@ function returnToShip() {
 }
 function interactOnFoot() {
   if (!exploring) return
+  if (boardPassenger()) return
   const nearby = salvageItems.find(item => !item.collected && item.island === landedIsland &&
     item.mesh.getWorldPosition(new THREE.Vector3()).distanceTo(player.position.clone().add(new THREE.Vector3(0, 0.8, 0))) < 1.65)
   if (nearby) {
@@ -715,7 +807,13 @@ function updateOnFoot(delta: number) {
   const forward = (pressed.has('w') ? 1 : 0) - (pressed.has('s') ? 1 : 0)
   const strafe = (pressed.has('d') ? 1 : 0) - (pressed.has('a') ? 1 : 0)
   const speed = pressed.has('shift') ? 5.2 : 2.8
-  const direction = new THREE.Vector3(strafe, 0, -forward)
+  // WASD follows the camera's horizontal facing direction.
+  const cameraForward = new THREE.Vector3()
+  camera.getWorldDirection(cameraForward)
+  cameraForward.y = 0
+  cameraForward.normalize()
+  const cameraRight = new THREE.Vector3().crossVectors(cameraForward, new THREE.Vector3(0, 1, 0)).normalize()
+  const direction = cameraForward.multiplyScalar(forward).add(cameraRight.multiplyScalar(strafe))
   if (direction.lengthSq() > 0) {
     direction.normalize().multiplyScalar(speed * delta)
     player.position.add(direction)
@@ -735,7 +833,10 @@ function updateOnFoot(delta: number) {
   camera.lookAt(walkTarget)
   const candidates = salvageItems.filter(item => !item.collected && item.island === landedIsland)
   const near = candidates.some(item => item.mesh.getWorldPosition(new THREE.Vector3()).distanceTo(player.position.clone().add(new THREE.Vector3(0, 0.8, 0))) < 1.65)
-  if (near) explorePrompt.textContent = 'SALVAGE CACHE NEARBY · PRESS E TO COLLECT'
+  const contract = activePassenger()
+  const nearPassenger = !!contract && !passengerAboard && !!passengerActor && contract.from === landedIsland.userData.name && passengerActor.position.distanceTo(player.position) < 2.5
+  if (nearPassenger) explorePrompt.textContent = `PASSENGER ${contract!.name.toUpperCase()} · PRESS E TO PICK UP`
+  else if (near) explorePrompt.textContent = 'SALVAGE CACHE NEARBY · PRESS E TO COLLECT'
   else if (player.position.distanceTo(ship.position) < 2.8) explorePrompt.textContent = 'PRESS E TO RETURN TO THE SKY-CUTTER'
   else explorePrompt.textContent = 'SEARCH THE MEADOW FOR SALVAGE'
 }
