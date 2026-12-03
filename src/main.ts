@@ -374,6 +374,10 @@ function createIsland(name: string, x: number, y: number, z: number, radius: num
   landmark.add(stoneBase)
   const warmWindow = new THREE.MeshStandardMaterial({ color: '#f4d99a', emissive: '#d89b4b', emissiveIntensity: 0.42, roughness: 0.38 })
   const landmarkStone = new THREE.MeshStandardMaterial({ color: '#b7aa8c', roughness: 0.94, flatShading: true })
+  const landmarkWood = new THREE.MeshStandardMaterial({ color: '#805438', roughness: 0.82 })
+  const landmarkMetal = new THREE.MeshStandardMaterial({ color: '#c39a58', metalness: 0.62, roughness: 0.34 })
+  const landmarkCanvas = new THREE.MeshStandardMaterial({ color: '#e9d9b8', roughness: 0.94, side: THREE.DoubleSide })
+  const cottageTimber = new THREE.MeshStandardMaterial({ color: '#98704a', roughness: 0.95 })
   const darkRoof = new THREE.MeshStandardMaterial({ color: '#665044', roughness: 0.9 })
   const addWindow = (x: number, y: number, z: number, w = 0.18, h = 0.3) => {
     const pane = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.045), warmWindow)
@@ -381,8 +385,8 @@ function createIsland(name: string, x: number, y: number, z: number, radius: num
     landmark.add(pane)
   }
   if (name === 'Morrow Isle') {
-    // The hub's old chart-house: timber frame, steep roof and a lit upper window.
-    const house = new THREE.Mesh(new THREE.BoxGeometry(1.85, 1.35, 1.45), timber)
+    // The hub's old chart-house: landmarkWood frame, steep roof and a lit upper window.
+    const house = new THREE.Mesh(new THREE.BoxGeometry(1.85, 1.35, 1.45), landmarkWood)
     house.position.y = 1.0
     house.castShadow = true
     landmark.add(house)
@@ -392,7 +396,7 @@ function createIsland(name: string, x: number, y: number, z: number, radius: num
     roof.castShadow = true
     landmark.add(roof)
     addWindow(0, 1.12, 0.74, 0.32, 0.42)
-    const sign = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.24, 0.08), brass)
+    const sign = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.24, 0.08), landmarkMetal)
     sign.position.set(0, 0.55, 0.79)
     landmark.add(sign)
     const chimney = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.85, 7), landmarkStone)
@@ -403,7 +407,7 @@ function createIsland(name: string, x: number, y: number, z: number, radius: num
     tower.position.y = 1.85
     tower.castShadow = true
     landmark.add(tower)
-    const gallery = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.78, 0.18, 9), brass)
+    const gallery = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.78, 0.18, 9), landmarkMetal)
     gallery.position.y = 3.25
     landmark.add(gallery)
     const lamp = new THREE.Mesh(new THREE.OctahedronGeometry(0.52, 1), warmWindow)
@@ -417,11 +421,11 @@ function createIsland(name: string, x: number, y: number, z: number, radius: num
     mill.position.y = 1.28
     mill.castShadow = true
     landmark.add(mill)
-    const hub = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), brass)
+    const hub = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), landmarkMetal)
     hub.position.set(0, 2.55, 0.48)
     landmark.add(hub)
     for (let i = 0; i < 4; i++) {
-      const sail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.55, 0.08), canvas)
+      const sail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.55, 0.08), landmarkCanvas)
       sail.position.set(0, 2.55, 0.48)
       sail.rotation.z = i * Math.PI / 2
       sail.translateY(0.82)
@@ -446,10 +450,10 @@ function createIsland(name: string, x: number, y: number, z: number, radius: num
     for (let i = 0; i < 3; i++) {
       const hut = new THREE.Group()
       hut.position.set((i - 1) * 1.0, 0.1, (i % 2) * 0.9 - 0.35)
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.72, 0.72), i === 1 ? timber : barkLight)
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.72, 0.72), i === 1 ? landmarkWood : barkLight)
       body.position.y = 0.52
       hut.add(body)
-      const roof = new THREE.Mesh(new THREE.ConeGeometry(0.72, 0.72, 4), i === 1 ? darkRoof : bridgeWood)
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(0.72, 0.72, 4), i === 1 ? darkRoof : landmarkWood)
       roof.position.y = 1.24
       roof.rotation.y = Math.PI / 4
       hut.add(roof)
@@ -460,13 +464,13 @@ function createIsland(name: string, x: number, y: number, z: number, radius: num
     const plinth = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.25, 0.45, 8), landmarkStone)
     plinth.position.y = 0.38
     landmark.add(plinth)
-    const column = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.23, 2.6, 8), brass)
+    const column = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.23, 2.6, 8), landmarkMetal)
     column.position.y = 1.8
     landmark.add(column)
     const armillary = new THREE.Group()
     armillary.position.y = 3.15
     for (let i = 0; i < 3; i++) {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.78 + i * 0.12, 0.035, 6, 32), brass)
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.78 + i * 0.12, 0.035, 6, 32), landmarkMetal)
       ring.rotation.set(i * 0.7, i * 0.9, i * 0.45)
       armillary.add(ring)
     }
