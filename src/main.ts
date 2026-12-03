@@ -10,7 +10,7 @@ app.innerHTML = `
         <span class="brand-mark">✳</span>
         <div><span class="eyebrow">FIELD JOURNAL · 01</span><strong>THE CLOUD-CHARTIST</strong></div>
       </div>
-      <div class="coordinates"><span class="live-dot"></span> SKY ATLAS <span id="island-count">06 ISLANDS MAPPED</span></div>
+      <div class="coordinates"><span class="live-dot"></span> SKY ATLAS <span id="island-count">00 / 06 MAPPED</span></div>
     </div>
     <div class="intro">
       <span class="eyebrow">THE WESTERN REACHES</span>
@@ -28,6 +28,14 @@ app.innerHTML = `
     <div class="flight-hud" id="flight-hud">
       <div class="flight-top"><span>SKY-CUTTER · FLIGHT DECK</span><button id="exit-flight">EXIT <kbd>E</kbd></button></div>
       <div class="flight-readout"><span>SPEED <b id="speed-readout">0</b> <small>km/h</small></span><span>ALTITUDE <b id="flight-altitude">2,480</b> <small>m</small></span></div>
+      <div class="survey-panel">
+        <span class="eyebrow">ACTIVE CHARTING CONTRACT</span>
+        <strong id="survey-target">LITTLE HAVEN</strong>
+        <p id="survey-description">Find the island and photograph it for the Western Reaches atlas.</p>
+        <div class="survey-progress"><span id="survey-progress-bar"></span></div>
+        <div class="survey-meta"><span id="survey-progress-text">0 OF 6 ISLANDS CHARTED</span><span><b id="chart-credits">0</b> CHARTS</span></div>
+        <div class="survey-prompt" id="survey-prompt">FLY CLOSER TO YOUR TARGET</div>
+      </div>
       <div class="flight-controls"><span><kbd>W</kbd><kbd>S</kbd> THROTTLE</span><span><kbd>A</kbd><kbd>D</kbd> STEER</span><span><kbd>SPACE</kbd> CLIMB</span><span><kbd>SHIFT</kbd> DESCEND</span><span><kbd>C</kbd> CAMERA</span></div>
       <div class="cockpit-frame"></div>
     </div>
@@ -514,6 +522,19 @@ function updateFlight(delta: number) {
       velocity.multiplyScalar(-0.18)
       break
     }
+  }
+
+  const target = currentSurveyIsland()
+  if (target) {
+    surveyMarker.position.set(target.position.x, target.position.y + Number(target.userData.terrainHeight) + 4.2, target.position.z)
+    surveyMarker.rotation.y = Math.sin(clock.elapsedTime * 1.2) * 0.12
+    const horizontal = Math.hypot(ship.position.x - target.position.x, ship.position.z - target.position.z)
+    const vertical = Math.abs(ship.position.y - target.position.y)
+    surveyReady = horizontal <= Number(target.userData.radius) + 8 && vertical <= 18
+    surveyPrompt.textContent = surveyReady ? 'TARGET IN RANGE · PRESS F TO PHOTOGRAPH' : 'FLY CLOSER TO YOUR TARGET'
+    surveyPrompt.classList.toggle('ready', surveyReady)
+  } else {
+    surveyReady = false
   }
 
   if (chaseView) {
