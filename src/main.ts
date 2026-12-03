@@ -1,60 +1,314 @@
 import './style.css'
-import heroImg from './assets/hero.png'
-import typescriptLogo from './assets/typescript.svg'
-import viteLogo from './assets/vite.svg'
-import { setupCounter } from './counter.ts'
+import * as THREE from 'three'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 
-document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
-<section id="center">
-  <div class="hero">
-    <img src="${heroImg}" class="base" width="170" height="179">
-    <img src="${typescriptLogo}" class="framework" alt="TypeScript logo"/>
-    <img src="${viteLogo}" class="vite" alt="Vite logo" />
+const app = document.querySelector<HTMLDivElement>('#app')!
+app.innerHTML = `
+  <div class="world">
+    <div class="hud">
+      <div class="brand">
+        <span class="brand-mark">✳</span>
+        <div><span class="eyebrow">FIELD JOURNAL · 01</span><strong>THE CLOUD-CHARTIST</strong></div>
+      </div>
+      <div class="coordinates"><span class="live-dot"></span> SKY ATLAS <span id="island-count">06 ISLANDS MAPPED</span></div>
+    </div>
+    <div class="intro">
+      <span class="eyebrow">THE WESTERN REACHES</span>
+      <h1>A world<br>above the clouds.</h1>
+      <p>Somewhere beyond the veil, the old world is still waiting to be found.</p>
+      <div class="hint"><span class="mouse-icon">↗</span> DRAG TO LOOK <i></i> SCROLL TO EXPLORE</div>
+    </div>
+    <div class="bottom-hud">
+      <div class="location"><span class="eyebrow">CURRENT POSITION</span><strong id="location-name">THE FLOATING ARCHIPELAGO</strong></div>
+      <div class="altitude"><span class="eyebrow">ALTITUDE</span><strong>2,480 <small>m</small></strong></div>
+      <div class="weather"><span class="weather-sun">☼</span><div><span class="eyebrow">WEATHER</span><strong>GOLDEN CALM</strong></div></div>
+    </div>
+    <div class="crosshair"><span></span><span></span></div>
+    <div class="vignette"></div>
   </div>
-  <div>
-    <h1>Get started</h1>
-    <p>Edit <code>src/main.ts</code> and save to test <code>HMR</code></p>
-  </div>
-  <button id="counter" type="button" class="counter"></button>
-</section>
-
-<div class="ticks"></div>
-
-<section id="next-steps">
-  <div id="docs">
-    <svg class="icon" role="presentation" aria-hidden="true"><use href="/icons.svg#documentation-icon"></use></svg>
-    <h2>Documentation</h2>
-    <p>Your questions, answered</p>
-    <ul>
-      <li>
-        <a href="https://vite.dev/" target="_blank">
-          <img class="logo" src="${viteLogo}" alt="" />
-          Explore Vite
-        </a>
-      </li>
-      <li>
-        <a href="https://www.typescriptlang.org" target="_blank">
-          <img class="button-icon" src="${typescriptLogo}" alt="">
-          Learn more
-        </a>
-      </li>
-    </ul>
-  </div>
-  <div id="social">
-    <svg class="icon" role="presentation" aria-hidden="true"><use href="/icons.svg#social-icon"></use></svg>
-    <h2>Connect with us</h2>
-    <p>Join the Vite community</p>
-    <ul>
-      <li><a href="https://github.com/vitejs/vite" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#github-icon"></use></svg>GitHub</a></li>
-      <li><a href="https://chat.vite.dev/" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#discord-icon"></use></svg>Discord</a></li>
-      <li><a href="https://x.com/vite_js" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#x-icon"></use></svg>X.com</a></li>
-      <li><a href="https://bsky.app/profile/vite.dev" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#bluesky-icon"></use></svg>Bluesky</a></li>
-    </ul>
-  </div>
-</section>
-
-<div class="ticks"></div>
-<section id="spacer"></section>
 `
 
-setupCounter(document.querySelector<HTMLButtonElement>('#counter')!)
+const world = document.querySelector<HTMLDivElement>('.world')!
+const scene = new THREE.Scene()
+scene.background = new THREE.Color('#a9c9d1')
+scene.fog = new THREE.FogExp2('#c2d5d2', 0.0105)
+
+const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 500)
+camera.position.set(16, 13, 25)
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+renderer.setSize(window.innerWidth, window.innerHeight)
+renderer.shadowMap.enabled = true
+renderer.shadowMap.type = THREE.PCFSoftShadowMap
+renderer.outputColorSpace = THREE.SRGBColorSpace
+renderer.toneMapping = THREE.ACESFilmicToneMapping
+renderer.toneMappingExposure = 1.15
+world.prepend(renderer.domElement)
+
+const controls = new OrbitControls(camera, renderer.domElement)
+controls.target.set(0, 4, 0)
+controls.enableDamping = true
+controls.dampingFactor = 0.045
+controls.minDistance = 9
+controls.maxDistance = 58
+controls.maxPolarAngle = Math.PI * 0.49
+controls.minPolarAngle = 0.18
+controls.autoRotate = true
+controls.autoRotateSpeed = 0.22
+
+scene.add(new THREE.HemisphereLight('#e8f4e9', '#7c7663', 2.1))
+const sun = new THREE.DirectionalLight('#fff0cf', 3.1)
+sun.position.set(-18, 28, 14)
+sun.castShadow = true
+sun.shadow.mapSize.set(2048, 2048)
+sun.shadow.camera.left = -35
+sun.shadow.camera.right = 35
+sun.shadow.camera.top = 35
+sun.shadow.camera.bottom = -35
+scene.add(sun)
+
+const fill = new THREE.DirectionalLight('#b4d8e6', 0.8)
+fill.position.set(18, 8, -20)
+scene.add(fill)
+
+const rand = (() => {
+  let seed = 918273
+  return () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0
+    return seed / 4294967296
+  }
+})()
+
+const grassMaterials = ['#718b58', '#82945f', '#89986a', '#6e8455'].map(color =>
+  new THREE.MeshStandardMaterial({ color, roughness: 1 })
+)
+const rockMaterials = ['#77776b', '#898578', '#656b64'].map(color =>
+  new THREE.MeshStandardMaterial({ color, roughness: 0.96, flatShading: true })
+)
+const trunkMaterial = new THREE.MeshStandardMaterial({ color: '#70513a', roughness: 1 })
+const leafMaterials = ['#526d4c', '#6f8455', '#879566'].map(color =>
+  new THREE.MeshStandardMaterial({ color, roughness: 1 })
+)
+
+const islands: THREE.Group[] = []
+
+function createIsland(name: string, x: number, y: number, z: number, radius: number, height: number, treeCount: number) {
+  const island = new THREE.Group()
+  island.position.set(x, y, z)
+  island.userData.name = name
+
+  const segments = 11 + Math.floor(rand() * 5)
+  const points: THREE.Vector2[] = []
+  const irregularity: number[] = []
+  for (let i = 0; i < segments; i++) {
+    const angle = (i / segments) * Math.PI * 2
+    const r = radius * (0.83 + rand() * 0.24)
+    points.push(new THREE.Vector2(Math.cos(angle) * r, Math.sin(angle) * r))
+    irregularity.push(r / radius)
+  }
+
+  const topVertices: number[] = [0, 0.12, 0]
+  const topIndices: number[] = []
+  for (const point of points) topVertices.push(point.x, 0.12 + (rand() - 0.5) * 0.09, point.y)
+  for (let i = 0; i < segments; i++) topIndices.push(0, i + 1, ((i + 1) % segments) + 1)
+  const topGeometry = new THREE.BufferGeometry()
+  topGeometry.setAttribute('position', new THREE.Float32BufferAttribute(topVertices, 3))
+  topGeometry.setIndex(topIndices)
+  topGeometry.computeVertexNormals()
+  const top = new THREE.Mesh(topGeometry, grassMaterials[Math.floor(rand() * grassMaterials.length)])
+  top.rotation.x = 0
+  top.receiveShadow = true
+  top.castShadow = true
+  island.add(top)
+
+  const rings = 5
+  const rockVertices: number[] = []
+  const rockIndices: number[] = []
+  const ringRadii = [0.98, 0.92, 0.76, 0.54, 0.28]
+  const ringY = [0.03, -0.42, -height * 0.48, -height * 0.82, -height]
+  for (let ring = 0; ring < rings; ring++) {
+    for (let i = 0; i < segments; i++) {
+      const p = points[i]
+      const wobble = 0.88 + rand() * 0.22
+      rockVertices.push(
+        p.x * ringRadii[ring] * wobble,
+        ringY[ring] + (rand() - 0.5) * (ring === 0 ? 0.12 : 0.35),
+        p.y * ringRadii[ring] * wobble
+      )
+    }
+  }
+  for (let ring = 0; ring < rings - 1; ring++) {
+    for (let i = 0; i < segments; i++) {
+      const a = ring * segments + i
+      const b = ring * segments + ((i + 1) % segments)
+      const c = (ring + 1) * segments + i
+      const d = (ring + 1) * segments + ((i + 1) % segments)
+      rockIndices.push(a, c, b, b, c, d)
+    }
+  }
+  const rockGeometry = new THREE.BufferGeometry()
+  rockGeometry.setAttribute('position', new THREE.Float32BufferAttribute(rockVertices, 3))
+  rockGeometry.setIndex(rockIndices)
+  rockGeometry.computeVertexNormals()
+  const rock = new THREE.Mesh(rockGeometry, rockMaterials[Math.floor(rand() * rockMaterials.length)])
+  rock.castShadow = true
+  rock.receiveShadow = true
+  island.add(rock)
+
+  // A few exposed stone shelves break up the underside silhouette.
+  for (let i = 0; i < 5; i++) {
+    const a = rand() * Math.PI * 2
+    const r = radius * (0.48 + rand() * 0.28)
+    const stone = new THREE.Mesh(
+      new THREE.DodecahedronGeometry(0.35 + rand() * 0.55, 0),
+      rockMaterials[Math.floor(rand() * rockMaterials.length)]
+    )
+    stone.position.set(Math.cos(a) * r, -height * (0.35 + rand() * 0.42), Math.sin(a) * r)
+    stone.scale.set(1.2, 0.75, 0.9)
+    stone.rotation.set(rand(), rand(), rand())
+    stone.castShadow = true
+    island.add(stone)
+  }
+
+  // Small trees, scattered away from the rim.
+  for (let i = 0; i < treeCount; i++) {
+    const a = rand() * Math.PI * 2
+    const r = Math.sqrt(rand()) * radius * 0.68
+    const tx = Math.cos(a) * r
+    const tz = Math.sin(a) * r
+    const trunkHeight = 0.45 + rand() * 0.55
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.09, trunkHeight, 5), trunkMaterial)
+    trunk.position.set(tx, 0.12 + trunkHeight / 2, tz)
+    trunk.castShadow = true
+    island.add(trunk)
+    const crown = new THREE.Group()
+    crown.position.set(tx, 0.12 + trunkHeight + 0.35, tz)
+    const layers = 2 + Math.floor(rand() * 2)
+    for (let j = 0; j < layers; j++) {
+      const foliage = new THREE.Mesh(
+        new THREE.ConeGeometry((0.48 - j * 0.08) * (0.85 + rand() * 0.3), 0.85, 6),
+        leafMaterials[Math.floor(rand() * leafMaterials.length)]
+      )
+      foliage.position.y = j * 0.42
+      foliage.castShadow = true
+      crown.add(foliage)
+    }
+    island.add(crown)
+  }
+
+  // A little meadow colour variation.
+  for (let i = 0; i < 9; i++) {
+    const a = rand() * Math.PI * 2
+    const r = Math.sqrt(rand()) * radius * 0.72
+    const tuft = new THREE.Mesh(
+      new THREE.SphereGeometry(0.12 + rand() * 0.13, 5, 4),
+      leafMaterials[Math.floor(rand() * leafMaterials.length)]
+    )
+    tuft.scale.set(1.7, 0.3, 1)
+    tuft.position.set(Math.cos(a) * r, 0.2, Math.sin(a) * r)
+    island.add(tuft)
+  }
+
+  scene.add(island)
+  islands.push(island)
+  return island
+}
+
+createIsland('Morrow Isle', 0, 4, 0, 5.1, 4.4, 13)
+createIsland('The Lantern', -10, 8, -8, 3.3, 3.1, 7)
+createIsland('Fernwake', 11, 2, -9, 4.0, 3.8, 10)
+createIsland('Old Crown', -13, 1, 9, 4.2, 5.2, 8)
+createIsland('Little Haven', 9, 11, 10, 2.7, 2.8, 6)
+createIsland('The Far Shelf', 1, -2, -17, 3.7, 3.9, 5)
+
+// Cloud banks made from soft overlapping volumes.
+const cloudMaterial = new THREE.MeshStandardMaterial({
+  color: '#f5f3e9',
+  roughness: 1,
+  transparent: true,
+  opacity: 0.78,
+  depthWrite: false
+})
+const clouds: THREE.Group[] = []
+function createCloud(x: number, y: number, z: number, scale: number) {
+  const cloud = new THREE.Group()
+  cloud.position.set(x, y, z)
+  cloud.scale.setScalar(scale)
+  for (let i = 0; i < 8; i++) {
+    const puff = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 9), cloudMaterial)
+    puff.position.set((rand() - 0.5) * 4.8, (rand() - 0.5) * 1.1, (rand() - 0.5) * 2.8)
+    puff.scale.set(1.2 + rand() * 1.4, 0.55 + rand() * 0.5, 0.9 + rand() * 0.9)
+    cloud.add(puff)
+  }
+  scene.add(cloud)
+  clouds.push(cloud)
+}
+createCloud(-17, 0, -2, 2.0)
+createCloud(18, 5, 2, 2.4)
+createCloud(-3, -4, 13, 2.7)
+createCloud(3, 14, -20, 2.2)
+createCloud(-22, 10, 17, 2.5)
+createCloud(22, -2, -18, 2.8)
+
+// Distant atmospheric specks give the sky a sense of scale.
+const dustGeometry = new THREE.BufferGeometry()
+const dustPositions: number[] = []
+for (let i = 0; i < 500; i++) {
+  dustPositions.push((rand() - 0.5) * 100, (rand() - 0.5) * 55, (rand() - 0.5) * 100)
+}
+dustGeometry.setAttribute('position', new THREE.Float32BufferAttribute(dustPositions, 3))
+const dust = new THREE.Points(dustGeometry, new THREE.PointsMaterial({ color: '#fff3d8', size: 0.075, transparent: true, opacity: 0.5 }))
+scene.add(dust)
+
+// A faint sun disc, placed far beyond the islands.
+const sunDisc = new THREE.Mesh(
+  new THREE.SphereGeometry(2.2, 24, 24),
+  new THREE.MeshBasicMaterial({ color: '#fff0c5' })
+)
+sunDisc.position.set(-32, 24, -65)
+scene.add(sunDisc)
+
+const raycaster = new THREE.Raycaster()
+const pointer = new THREE.Vector2()
+const locationName = document.querySelector<HTMLElement>('#location-name')!
+renderer.domElement.addEventListener('click', (event) => {
+  pointer.x = (event.clientX / window.innerWidth) * 2 - 1
+  pointer.y = -(event.clientY / window.innerHeight) * 2 + 1
+  raycaster.setFromCamera(pointer, camera)
+  const hits = raycaster.intersectObjects(islands, true)
+  if (hits.length) {
+    let object: THREE.Object3D | null = hits[0].object
+    while (object && !object.userData.name) object = object.parent
+    if (object?.userData.name) {
+      locationName.textContent = String(object.userData.name).toUpperCase()
+      controls.target.copy(object.position)
+      controls.autoRotate = false
+    }
+  }
+})
+
+const clock = new THREE.Clock()
+function animate() {
+  requestAnimationFrame(animate)
+  const elapsed = clock.getElapsedTime()
+  controls.update()
+  islands.forEach((island, i) => {
+    island.position.y += Math.sin(elapsed * 0.55 + i * 1.7) * 0.0018
+    island.rotation.y = Math.sin(elapsed * 0.12 + i) * 0.012
+  })
+  clouds.forEach((cloud, i) => {
+    cloud.position.x += Math.sin(elapsed * 0.07 + i) * 0.0015
+    cloud.position.z += Math.cos(elapsed * 0.05 + i) * 0.001
+  })
+  dust.rotation.y = elapsed * 0.003
+  renderer.render(scene, camera)
+}
+animate()
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight
+  camera.updateProjectionMatrix()
+  renderer.setSize(window.innerWidth, window.innerHeight)
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+})
