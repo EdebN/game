@@ -69,3 +69,66 @@ html, body, #app { width: 100%; height: 100%; margin: 0; overflow: hidden; }
 .flight-controls span { display: flex; align-items: center; gap: 3px; }
 .cockpit-frame { position: absolute; inset: 0; border: 18px solid rgba(42,35,27,.35); box-shadow: inset 0 0 100px rgba(25,31,27,.24); }
 @media (max-width: 700px) { .flight-controls { gap: 7px; flex-wrap: wrap; width: 90%; justify-content: center; bottom: 18px; } .flight-top { left: 18px; right: 18px; } .flight-readout { right: 20px; } }
+
+
+/* First playable charting contract */
+.world.flight-mode .intro,
+.world.flight-mode .bottom-hud { opacity: 0; pointer-events: none; }
+.intro, .bottom-hud { transition: opacity .35s ease; }
+.survey-panel {
+  position: absolute;
+  top: 92px;
+  left: 32px;
+  width: min(310px, calc(100vw - 64px));
+  padding: 18px 19px 15px;
+  border: 1px solid rgba(245,236,214,.38);
+  background: rgba(35,48,43,.42);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 12px 36px rgba(24,34,30,.12);
+  text-shadow: none;
+}
+.survey-panel .eyebrow { color: rgba(245,236,214,.64); font-size: 8px; }
+.survey-panel > strong {
+  display: block;
+  margin-top: 9px;
+  color: #fff2d5;
+  font: 500 20px 'Playfair Display', Georgia, serif;
+  letter-spacing: .04em;
+}
+.survey-panel p {
+  margin: 7px 0 15px;
+  max-width: 250px;
+  color: rgba(255,247,228,.78);
+  font-size: 11px;
+  line-height: 1.55;
+}
+.survey-progress { height: 3px; background: rgba(255,255,255,.2); }
+.survey-progress span {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: #e8c783;
+  transition: width .35s ease;
+}
+.survey-meta {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 9px;
+  color: rgba(255,247,228,.68);
+  font: 8px 'DM Mono', monospace;
+  letter-spacing: .08em;
+}
+.survey-meta b { color: #f4d493; font-weight: 500; }
+.survey-prompt {
+  margin-top: 15px;
+  padding-top: 11px;
+  border-top: 1px solid rgba(255,255,255,.18);
+  color: #f3d7a0;
+  font: 9px 'DM Mono', monospace;
+  letter-spacing: .08em;
+}
+.survey-prompt.ready { color: #d9e6b9; }
+@media (max-width: 700px) {
+  .survey-panel { top: 76px; left: 18px; width: min(275px, calc(100vw - 36px)); padding: 14px; }
+  .survey-panel > strong { font-size: 17px; }
+}
