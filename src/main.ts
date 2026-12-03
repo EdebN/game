@@ -244,7 +244,7 @@ createIsland('The Far Shelf', 1, -2, -17, 3.7, 3.9, 5)
 
 // The Sky-Cutter: a compact timber airship with a canvas gas envelope.
 const ship = new THREE.Group()
-ship.position.set(7.2, 9.2, 8.5)
+ship.position.set(19, 15, 17)
 ship.rotation.y = -0.42
 ship.userData.baseY = ship.position.y
 scene.add(ship)
