@@ -27,8 +27,8 @@ app.innerHTML = `
     <button class="board-button" id="board-button">BOARD THE SKY-CUTTER <span>↗</span></button>
     <button class="land-button" id="land-button">LAND ON ISLAND <span>↘</span></button>
     <div class="onfoot-hud" id="onfoot-hud">
-      <div class="flight-top"><span id="explore-location">ISLAND EXPEDITION</span><button id="return-ship">RETURN TO SHIP <kbd>E</kbd></button></div>
-      <div class="explore-card"><span class="eyebrow">FIELD EXPEDITION</span><strong>SEARCH THE ISLAND</strong><p>Explore the meadow and collect the old-world salvage hidden among the trees.</p><div class="explore-stats"><span>SALVAGE <b id="salvage-count">0</b> / 18</span><span>PARTS <b id="parts-count">0</b></span></div><div id="explore-prompt">WASD TO WALK · SHIFT TO SPRINT · E TO COLLECT</div></div>
+      <div class="flight-top"><span id="explore-location">FIELD EXPEDITION</span><button id="return-ship">RETURN TO SHIP <kbd>E</kbd></button></div>
+      <div class="explore-card"><span class="eyebrow">FIELD EXPEDITION</span><strong>SEARCH THE ISLAND</strong><p>Look for old-world salvage tucked among the trees. Each cache contains useful airship parts.</p><div class="explore-stats"><span>SALVAGE <b id="salvage-count">0</b> / 18</span><span>PARTS <b id="parts-count">0</b></span></div><div id="explore-prompt">WASD TO WALK · SHIFT TO SPRINT · E TO COLLECT</div></div>
       <div class="flight-controls"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> MOVE</span><span><kbd>SHIFT</kbd> SPRINT</span><span><kbd>E</kbd> INTERACT</span></div>
     </div>
     <div class="flight-hud" id="flight-hud">
@@ -231,6 +231,23 @@ function createIsland(name: string, x: number, y: number, z: number, radius: num
       crown.add(foliage)
     }
     island.add(crown)
+  }
+
+  // Salvage caches tucked into the meadow.
+  for (let i = 0; i < 3; i++) {
+    const angle = (i / 3) * Math.PI * 2 + rand() * 0.6
+    const distance = radius * (0.28 + rand() * 0.28)
+    const cache = new THREE.Group()
+    cache.position.set(Math.cos(angle) * distance, 0.52, Math.sin(angle) * distance)
+    const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), new THREE.MeshStandardMaterial({ color: '#9bc7b8', emissive: '#315d51', emissiveIntensity: 0.35, metalness: 0.35, roughness: 0.28 }))
+    crystal.scale.y = 1.35
+    cache.add(crystal)
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.035, 6, 16), new THREE.MeshStandardMaterial({ color: '#b58a4e', metalness: 0.5, roughness: 0.4 }))
+    ring.rotation.x = Math.PI / 2
+    ring.position.y = -0.18
+    cache.add(ring)
+    island.add(cache)
+    salvageItems.push({ mesh: cache, island, collected: false })
   }
 
   // A little meadow colour variation.
@@ -469,11 +486,88 @@ const boardButton = document.querySelector<HTMLButtonElement>('#board-button')!
 const flightHud = document.querySelector<HTMLDivElement>('#flight-hud')!
 const speedReadout = document.querySelector<HTMLElement>('#speed-readout')!
 const altitudeReadout = document.querySelector<HTMLElement>('#flight-altitude')!
+const landButton = document.querySelector<HTMLButtonElement>('#land-button')!
+const onfootHud = document.querySelector<HTMLDivElement>('#onfoot-hud')!
+const exploreLocation = document.querySelector<HTMLElement>('#explore-location')!
+const explorePrompt = document.querySelector<HTMLElement>('#explore-prompt')!
+const salvageCountReadout = document.querySelector<HTMLElement>('#salvage-count')!
+const partsCountReadout = document.querySelector<HTMLElement>('#parts-count')!
+const player = new THREE.Group()
+const playerBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 0.78, 4, 8), new THREE.MeshStandardMaterial({ color: '#bd8b5d', roughness: 0.9 }))
+playerBody.position.y = 0.86
+player.add(playerBody)
+const playerPack = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.48, 0.22), darkTimber)
+playerPack.position.set(0, 0.92, -0.27)
+player.add(playerPack)
+const playerHead = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 10), new THREE.MeshStandardMaterial({ color: '#d5b18a', roughness: 0.9 }))
+playerHead.position.y = 1.62
+player.add(playerHead)
+scene.add(player)
+player.visible = false
+let exploring = false
+let landedIsland: THREE.Group | null = null
+let salvageCollected = 0
+let salvageParts = 0
 
+function findLandingIsland() {
+  return islands.find(island => {
+    const dx = ship.position.x - island.position.x
+    const dz = ship.position.z - island.position.z
+    return Math.hypot(dx, dz) < Number(island.userData.radius) * 0.62 &&
+      Math.abs(ship.position.y - (island.position.y + 2.5)) < 4
+  }) || null
+}
+function landOnIsland() {
+  const island = findLandingIsland()
+  if (!island || !flying) return
+  landedIsland = island
+  flying = false
+  exploring = true
+  velocity.set(0, 0, 0)
+  ship.position.set(island.position.x + Number(island.userData.radius) * 0.72, island.position.y + 1.15, island.position.z + Number(island.userData.radius) * 0.12)
+  ship.userData.baseY = ship.position.y
+  player.position.set(island.position.x - Number(island.userData.radius) * 0.42, island.position.y + 0.2, island.position.z - Number(island.userData.radius) * 0.28)
+  player.visible = true
+  world.classList.remove('flight-mode')
+  world.classList.add('explore-mode')
+  flightHud.style.display = 'none'
+  landButton.style.display = 'none'
+  onfootHud.style.display = 'block'
+  exploreLocation.textContent = String(island.userData.name).toUpperCase()
+  explorePrompt.textContent = 'WASD TO WALK · SHIFT TO SPRINT · E TO COLLECT'
+  controls.enabled = false
+  camera.position.set(player.position.x + 5, player.position.y + 5, player.position.z + 7)
+  camera.lookAt(player.position.clone().add(new THREE.Vector3(0, 1, 0)))
+}
+function returnToShip() {
+  if (!exploring) return
+  exploring = false
+  player.visible = false
+  world.classList.remove('explore-mode')
+  onfootHud.style.display = 'none'
+  setFlying(true)
+}
+function interactOnFoot() {
+  if (!exploring) return
+  const nearby = salvageItems.find(item => !item.collected && item.island === landedIsland &&
+    item.mesh.getWorldPosition(new THREE.Vector3()).distanceTo(player.position.clone().add(new THREE.Vector3(0, 0.8, 0))) < 1.65)
+  if (nearby) {
+    nearby.collected = true
+    nearby.mesh.visible = false
+    salvageCollected += 1
+    salvageParts += 2
+    salvageCountReadout.textContent = String(salvageCollected)
+    partsCountReadout.textContent = String(salvageParts)
+    explorePrompt.textContent = 'SALVAGE RECOVERED · +2 AIRSHIP PARTS'
+    return
+  }
+  if (player.position.distanceTo(ship.position) < 2.8) returnToShip()
+}
 function setFlying(enabled: boolean) {
   flying = enabled
   world.classList.toggle('flight-mode', enabled)
-  boardButton.style.display = enabled ? 'none' : 'block'
+  boardButton.style.display = enabled || exploring ? 'none' : 'block'
+  landButton.style.display = enabled && findLandingIsland() ? 'block' : 'none'
   flightHud.style.display = enabled ? 'block' : 'none'
   controls.enabled = !enabled
   if (enabled) {
@@ -487,15 +581,23 @@ function setFlying(enabled: boolean) {
     controls.target.copy(ship.position)
   }
 }
+landButton.addEventListener('click', landOnIsland)
+document.querySelector<HTMLButtonElement>('#return-ship')!.addEventListener('click', returnToShip)
 boardButton.addEventListener('click', () => setFlying(true))
 document.querySelector<HTMLButtonElement>('#exit-flight')!.addEventListener('click', () => setFlying(false))
 
 window.addEventListener('keydown', (event) => {
   const key = event.key.toLowerCase()
-  if (['w', 'a', 's', 'd', ' ', 'shift', 'e', 'c'].includes(key)) event.preventDefault()
+  if (['w', 'a', 's', 'd', ' ', 'shift', 'e', 'c', 'l', 'f'].includes(key)) event.preventDefault()
   pressed.add(key)
-  if (key === 'e' && !event.repeat) setFlying(!flying)
+  if (key === 'e' && !event.repeat) {
+    if (exploring) interactOnFoot()
+    else if (flying) setFlying(false)
+    else setFlying(true)
+  }
   if (key === 'c' && flying && !event.repeat) chaseView = !chaseView
+  if (key === 'f' && flying && !event.repeat) attemptSurvey()
+  if (key === 'l' && flying && !event.repeat) landOnIsland()
 })
 window.addEventListener('keyup', (event) => pressed.delete(event.key.toLowerCase()))
 window.addEventListener('blur', () => pressed.clear())
@@ -522,9 +624,9 @@ function updateOnFoot(delta: number) {
   camera.position.lerp(new THREE.Vector3(player.position.x + 5, player.position.y + 5, player.position.z + 7), 1 - Math.exp(-4 * delta))
   camera.lookAt(player.position.clone().add(new THREE.Vector3(0, 0.9, 0)))
   const candidates = salvageItems.filter(item => !item.collected && item.island === landedIsland)
-  nearbySalvage = candidates.find(item => item.mesh.getWorldPosition(new THREE.Vector3()).distanceTo(player.position.clone().add(new THREE.Vector3(0, 0.8, 0))) < 1.65) || null
-  if (nearbySalvage) explorePrompt.textContent = 'SALVAGE CACHE NEARBY · PRESS E TO COLLECT'
-  else if (player.position.distanceTo(ship.position) < 5.5) explorePrompt.textContent = 'PRESS E TO RETURN TO THE SKY-CUTTER'
+  const near = candidates.some(item => item.mesh.getWorldPosition(new THREE.Vector3()).distanceTo(player.position.clone().add(new THREE.Vector3(0, 0.8, 0))) < 1.65)
+  if (near) explorePrompt.textContent = 'SALVAGE CACHE NEARBY · PRESS E TO COLLECT'
+  else if (player.position.distanceTo(ship.position) < 2.8) explorePrompt.textContent = 'PRESS E TO RETURN TO THE SKY-CUTTER'
   else explorePrompt.textContent = 'SEARCH THE MEADOW FOR SALVAGE'
 }
 
@@ -560,6 +662,8 @@ function updateFlight(delta: number) {
       break
     }
   }
+
+  landButton.style.display = findLandingIsland() ? 'block' : 'none'
 
   const target = currentSurveyIsland()
   if (target) {
@@ -598,16 +702,23 @@ function animate() {
   const delta = Math.min(clock.getDelta(), 0.05)
   const elapsed = clock.elapsedTime
   if (flying) updateFlight(delta)
+  else if (exploring) updateOnFoot(delta)
   else controls.update()
   islands.forEach((island, i) => {
     island.position.y = island.userData.baseY + Math.sin(elapsed * 0.55 + i * 1.7) * 0.12
     island.rotation.y = Math.sin(elapsed * 0.12 + i) * 0.012
   })
-  if (!flying) {
+  if (!flying && !exploring) {
     ship.position.y = ship.userData.baseY + Math.sin(elapsed * 0.8) * 0.16
     ship.rotation.z = Math.sin(elapsed * 0.55) * 0.018
   }
-  rotors.forEach((rotor, i) => { rotor.rotation.x = elapsed * (i % 2 ? -10 : 10) })\n  salvageItems.forEach((item, i) => { if (!item.collected) { item.mesh.rotation.y = elapsed * 0.7 + i; item.mesh.position.y = 0.55 + Math.sin(elapsed * 1.7 + i) * 0.12 } })
+  rotors.forEach((rotor, i) => { rotor.rotation.x = elapsed * (i % 2 ? -10 : 10) })
+  salvageItems.forEach((item, i) => {
+    if (!item.collected) {
+      item.mesh.rotation.y = elapsed * 0.7 + i
+      item.mesh.position.y = 0.52 + Math.sin(elapsed * 1.7 + i) * 0.12
+    }
+  })
   clouds.forEach((cloud, i) => {
     cloud.position.x = cloud.userData.baseX + Math.sin(elapsed * 0.07 + i) * 0.65
     cloud.position.z = cloud.userData.baseZ + Math.cos(elapsed * 0.05 + i) * 0.35
