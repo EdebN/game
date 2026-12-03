@@ -466,6 +466,7 @@ function setFlying(enabled: boolean) {
     camera.position.copy(ship.localToWorld(new THREE.Vector3(-8, 4.2, 0)))
     camera.lookAt(ship.position)
   } else {
+    ship.userData.baseY = ship.position.y
     controls.target.copy(ship.position)
   }
 }
@@ -534,8 +535,9 @@ function updateFlight(delta: number) {
 const clock = new THREE.Clock()
 function animate() {
   requestAnimationFrame(animate)
-  const elapsed = clock.getElapsedTime()
-  if (flying) updateFlight(Math.min(clock.getDelta(), 0.05))
+  const delta = Math.min(clock.getDelta(), 0.05)
+  const elapsed = clock.elapsedTime
+  if (flying) updateFlight(delta)
   else controls.update()
   islands.forEach((island, i) => {
     island.position.y = island.userData.baseY + Math.sin(elapsed * 0.55 + i * 1.7) * 0.12
