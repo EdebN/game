@@ -428,6 +428,18 @@ function createIsland(name: string, x: number, y: number, z: number, radius: num
   const cottageTimber = new THREE.MeshStandardMaterial({ color: '#98704a', roughness: 0.95 })
   const darkRoof = new THREE.MeshStandardMaterial({ color: '#665044', roughness: 0.9 })
   const addWindow = (x: number, y: number, z: number, w = 0.18, h = 0.3) => {
+    const frameDepth = 0.075
+    const framePieces = [
+      { x: x - w / 2 - 0.045, y, width: 0.07, height: h + 0.14 },
+      { x: x + w / 2 + 0.045, y, width: 0.07, height: h + 0.14 },
+      { x, y: y - h / 2 - 0.045, width: w + 0.16, height: 0.07 },
+      { x, y: y + h / 2 + 0.045, width: w + 0.16, height: 0.07 }
+    ]
+    for (const piece of framePieces) {
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(piece.width, piece.height, frameDepth), landmarkWood)
+      trim.position.set(piece.x, piece.y, z + 0.025)
+      landmark.add(trim)
+    }
     const pane = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.045), warmWindow)
     pane.position.set(x, y, z)
     landmark.add(pane)
@@ -750,6 +762,31 @@ const deck = new THREE.Mesh(new THREE.BoxGeometry(4.35, 0.12, 1.35), darkTimber)
 deck.position.set(0, 0.34, 0)
 deck.castShadow = true
 ship.add(deck)
+
+// Fine hull strakes follow the rounded timber shell and catch the light along its sides.
+for (const side of [-1, 1]) {
+  for (const level of [0, 1]) {
+    const line: THREE.Vector3[] = []
+    for (let step = 0; step <= 28; step++) {
+      const x = -2.82 + (step / 28) * 5.64
+      const taper = Math.sqrt(Math.max(0.08, 1 - (x * x) / (3.25 * 3.25)))
+      const y = level === 0 ? -0.12 : -0.27
+      const z = side * 0.88 * taper * Math.sqrt(Math.max(0.1, 1 - (y * y) / (0.48 * 0.48))) * 1.005
+      line.push(new THREE.Vector3(x, y, z))
+    }
+    const strake = new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(line), 48, level === 0 ? 0.026 : 0.018, 6, false),
+      level === 0 ? barkLight : darkTimber
+    )
+    ship.add(strake)
+  }
+  for (const x of [-2.25, -1.55, -0.85, 0.85, 1.55, 2.25]) {
+    const taper = Math.sqrt(Math.max(0.08, 1 - (x * x) / (3.25 * 3.25)))
+    const rivet = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), brass)
+    rivet.position.set(x, -0.12, side * (0.88 * taper * 0.97))
+    ship.add(rivet)
+  }
+}
 // Brass-edged deck rails, stanchions and visible timber ribs.
 for (const z of [-0.67, 0.67]) {
   const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 4.05, 8), brass)
@@ -777,9 +814,25 @@ cabin.add(cabinBody)
 const cabinWindow = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.43, 0.035), glass)
 cabinWindow.position.set(0.08, 0.08, 0.535)
 cabin.add(cabinWindow)
+// Slim timber mullions and a raised sill give the broad pane a proper framed window.
+for (const x of [-0.49, 0.65]) {
+  const upright = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.55, 0.09), darkTimber)
+  upright.position.set(x, 0.08, 0.55)
+  cabin.add(upright)
+}
+for (const y of [-0.19, 0.35]) {
+  const crossbar = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.065, 0.085), darkTimber)
+  crossbar.position.set(0.08, y, 0.55)
+  cabin.add(crossbar)
+}
 const cabinWindowSide = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.42, 0.78), glass)
 cabinWindowSide.position.set(0.71, 0.08, 0)
 cabin.add(cabinWindowSide)
+for (const z of [-0.4, 0.4]) {
+  const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.52, 0.065), darkTimber)
+  mullion.position.set(0.73, 0.08, z)
+  cabin.add(mullion)
+}
 const cabinRoof = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.13, 1.25), brass)
 cabinRoof.position.y = 0.48
 cabin.add(cabinRoof)
@@ -836,7 +889,7 @@ ship.add(envelope)
 
 // Longitudinal fabric seams, stitched bands and a distinct crown panel.
 for (let i = 0; i < 12; i++) {
-  const angle = (i / 9) * Math.PI * 2
+  const angle = (i / 12) * Math.PI * 2
   const points: THREE.Vector3[] = []
   for (let j = 0; j <= 24; j++) {
     const t = -Math.PI / 2 + (j / 24) * Math.PI
@@ -1349,6 +1402,20 @@ const playerSkin = new THREE.MeshStandardMaterial({ color: '#d8b18a', roughness:
 const playerBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 0.68, 5, 10), playerCloth)
 playerBody.position.y = 0.83
 player.add(playerBody)
+// A stitched front placket and brass buttons break up the plain coat surface.
+const coatPlacket = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.56, 0.018), playerLeather)
+coatPlacket.position.set(0, 0.84, 0.294)
+player.add(coatPlacket)
+const coatButtonMaterial = new THREE.MeshStandardMaterial({ color: '#c49a59', metalness: 0.58, roughness: 0.36 })
+for (const y of [0.68, 0.86, 1.04]) {
+  const button = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), coatButtonMaterial)
+  button.position.set(0.055, y, 0.31)
+  player.add(button)
+}
+const waistBelt = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.035, 6, 20), playerLeather)
+waistBelt.position.y = 0.58
+waistBelt.rotation.x = Math.PI / 2
+player.add(waistBelt)
 const playerPack = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.56, 0.26), playerLeather)
 playerPack.position.set(0, 0.94, -0.29)
 player.add(playerPack)
@@ -1399,6 +1466,10 @@ for (const side of [-1, 1]) {
   const boot = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.28, 3, 7), playerLeather)
   boot.position.set(side * 0.14, 0.17, 0.03)
   player.add(boot)
+  const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.025, 6, 12), brass)
+  cuff.position.set(side * 0.14, 0.27, 0.03)
+  cuff.rotation.x = Math.PI / 2
+  player.add(cuff)
 }
 scene.add(player)
 player.visible = false
