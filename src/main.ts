@@ -42,7 +42,7 @@ app.innerHTML = `
         <div class="survey-meta"><span id="survey-progress-text">0 OF 6 ISLANDS CHARTED</span><span><b id="chart-credits">0</b> CHARTS</span></div>
         <div class="survey-prompt" id="survey-prompt">FLY CLOSER TO YOUR TARGET</div>
       </div>
-      <div class="flight-controls"><span><kbd>W</kbd><kbd>S</kbd> THROTTLE</span><span><kbd>A</kbd><kbd>D</kbd> STEER</span><span><kbd>SPACE</kbd> CLIMB</span><span><kbd>SHIFT</kbd> DESCEND</span><span><kbd>C</kbd> CAMERA</span><span><kbd>F</kbd> SURVEY</span></div>
+      <div class="flight-controls"><span><kbd>W</kbd><kbd>S</kbd> THROTTLE</span><span><kbd>A</kbd><kbd>D</kbd> STEER</span><span><kbd>SPACE</kbd> CLIMB</span><span><kbd>SHIFT</kbd> DESCEND</span><span><kbd>C</kbd> CAMERA</span><span><kbd>F</kbd> SURVEY</span><span><kbd>L</kbd> LAND</span></div>
       <div class="cockpit-frame"></div>
     </div>
     <div class="vignette"></div>
@@ -581,7 +581,7 @@ function findLandingIsland() {
     const dx = ship.position.x - island.position.x
     const dz = ship.position.z - island.position.z
     return Math.hypot(dx, dz) < Number(island.userData.radius) * 0.62 &&
-      Math.abs(ship.position.y - (island.position.y + 2.5)) < 4
+      Math.abs(ship.position.y - (island.position.y + 2.5)) < 1.5
   }) || null
 }
 function landOnIsland() {
@@ -739,7 +739,7 @@ function updateFlight(delta: number) {
     const vertical = ship.position.y - island.position.y
     const radius = Number(island.userData.radius) + 2.1
     const halfHeight = Number(island.userData.terrainHeight) + 2.2
-    if (horizontal < radius && vertical > -halfHeight && vertical < 2.5) {
+    if (horizontal < radius && vertical > -halfHeight && vertical < 0.7) {
       ship.position.copy(previous)
       velocity.multiplyScalar(-0.18)
       break
