@@ -335,6 +335,51 @@ html, body, #app { width: 100%; height: 100%; margin: 0; overflow: hidden; }
 .world canvas {
   filter: saturate(1.12) contrast(1.035);
 }
+.world canvas {
+  filter: saturate(1.08) contrast(1.025);
+}
+.start-screen {
+  background:
+    radial-gradient(ellipse at 72% 48%, rgba(218,205,160,.08), transparent 42%),
+    linear-gradient(90deg, rgba(24,42,37,.78), rgba(24,42,37,.35) 52%, rgba(24,42,37,.08)),
+    linear-gradient(0deg, rgba(20,34,31,.46), transparent 62%);
+}
+.start-card {
+  position: relative;
+  border-left: 1px solid rgba(235,204,143,.76);
+  background: linear-gradient(105deg, rgba(29,47,40,.72), rgba(29,47,40,.18));
+  box-shadow: 28px 30px 100px rgba(18,29,25,.18);
+}
+.start-card::before {
+  content: "FIELD NOTES  /  WESTERN REACHES";
+  display: block;
+  margin-bottom: 24px;
+  color: rgba(239,220,180,.55);
+  font: 8px 'DM Mono', monospace;
+  letter-spacing: .22em;
+}
+.start-card h1 { max-width: 520px; text-wrap: balance; }
+.start-card p { max-width: 360px; }
+.start-card button {
+  background: linear-gradient(110deg, rgba(210,177,112,.28), rgba(210,177,112,.12));
+  box-shadow: inset 0 1px rgba(255,255,255,.12), 0 8px 24px rgba(0,0,0,.12);
+}
+.tutorial-card {
+  border-color: rgba(224,199,151,.5);
+  background:
+    linear-gradient(135deg, rgba(39,57,47,.97), rgba(29,43,38,.96));
+}
+.tutorial-card::after {
+  content: "THE CHARTIST'S FIELD GUIDE";
+  display: block;
+  margin-top: 22px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255,245,220,.13);
+  color: rgba(255,245,220,.38);
+  font: 8px 'DM Mono', monospace;
+  letter-spacing: .18em;
+}
+
 .world::after {
   content: "";
   position: absolute;
