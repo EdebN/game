@@ -819,3 +819,105 @@ button {
   }
   .flight-controls kbd { min-width: 18px; height: 18px; }
 }
+
+
+/* Round five: finish the expedition UI with a quieter, more tactile instrument language. */
+.world canvas {
+  filter: saturate(.96) contrast(1.015);
+}
+.hud {
+  pointer-events: none;
+}
+.hud button, .hud a, .flight-hud, .onfoot-hud, .start-screen, .tutorial-card {
+  pointer-events: auto;
+}
+.brand-mark {
+  border: 1px solid rgba(245,226,187,.28);
+  box-shadow: 0 4px 20px rgba(21,34,29,.16), inset 0 1px rgba(255,255,255,.18);
+}
+.coordinates, .weather, .altitude {
+  border: 1px solid rgba(255,249,230,.2);
+  backdrop-filter: blur(12px) saturate(1.12);
+}
+.coordinates::before, .weather::before, .altitude::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 12px;
+  right: 12px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,239,201,.42), transparent);
+}
+.intro .eyebrow::after {
+  content: "";
+  display: inline-block;
+  width: 34px;
+  height: 1px;
+  margin: 0 0 3px 10px;
+  background: rgba(244,222,180,.55);
+}
+.board-button, .land-button {
+  letter-spacing: .16em;
+  text-shadow: 0 1px rgba(255,255,255,.3);
+}
+.board-button:active, .land-button:active, .start-card button:active, .tutorial-card button:active {
+  transform: translateY(1px) scale(.985);
+}
+.flight-readout {
+  border-top: 1px solid rgba(255,236,198,.2);
+}
+.flight-readout > div {
+  position: relative;
+}
+.flight-readout > div + div::before {
+  content: "";
+  position: absolute;
+  left: -14px;
+  top: 4px;
+  bottom: 4px;
+  width: 1px;
+  background: rgba(255,244,221,.15);
+}
+.survey-progress {
+  overflow: hidden;
+  border-radius: 99px;
+  background: rgba(255,247,226,.14);
+}
+.survey-progress > div {
+  border-radius: inherit;
+  box-shadow: 0 0 12px rgba(231,196,130,.36);
+  transition: width .6s cubic-bezier(.2,.8,.2,1);
+}
+.explore-stats > div {
+  border-top: 1px solid rgba(255,244,220,.13);
+  padding-top: 9px;
+}
+#explore-prompt {
+  text-shadow: 0 1px 10px rgba(0,0,0,.24);
+}
+.start-card {
+  backdrop-filter: blur(2px);
+}
+.start-card h1 {
+  text-wrap: balance;
+}
+.start-card button, .tutorial-card button {
+  letter-spacing: .15em;
+}
+.tutorial-card {
+  background: linear-gradient(145deg, rgba(42,58,49,.94), rgba(27,40,35,.92));
+  border: 1px solid rgba(240,219,176,.19);
+}
+.tutorial-card::before {
+  content: "";
+  display: block;
+  height: 2px;
+  margin: -1px 0 18px;
+  background: linear-gradient(90deg, #d6b478, rgba(214,180,120,0));
+  opacity: .72;
+}
+@media (max-width: 700px) {
+  .coordinates, .weather, .altitude {
+    backdrop-filter: blur(8px);
+  }
+}
