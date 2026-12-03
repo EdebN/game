@@ -143,9 +143,21 @@ function createIsland(name: string, x: number, y: number, z: number, radius: num
       const b = ring * segments + ((i + 1) % segments)
       const c = (ring + 1) * segments + i
       const d = (ring + 1) * segments + ((i + 1) % segments)
-      rockIndices.push(a, c, b, b, c, d)
+      // Wind triangles outward so the exterior is visible from every angle.
+      rockIndices.push(a, b, c, b, d, c)
     }
   }
+
+  // Close the bottom so the floating rock mass has no open hole.
+  const bottomCenter = rockVertices.length / 3
+  rockVertices.push(0, -height, 0)
+  const bottomRingStart = (rings - 1) * segments
+  for (let i = 0; i < segments; i++) {
+    const current = bottomRingStart + i
+    const next = bottomRingStart + ((i + 1) % segments)
+    rockIndices.push(bottomCenter, current, next)
+  }
+
   const rockGeometry = new THREE.BufferGeometry()
   rockGeometry.setAttribute('position', new THREE.Float32BufferAttribute(rockVertices, 3))
   rockGeometry.setIndex(rockIndices)
