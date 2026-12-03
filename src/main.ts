@@ -461,10 +461,14 @@ function createIsland(name: string, x: number, y: number, z: number, radius: num
     const door = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.72, 0.07), darkRoof)
     door.position.set(0, 0.48, 0.755)
     landmark.add(door)
-    const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(0.43, 0.82, 0.08), landmarkWood)
-    doorFrame.position.set(0, 0.52, 0.77)
-    doorFrame.scale.z = 0.45
-    landmark.add(doorFrame)
+    for (const side of [-1, 1]) {
+      const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.82, 0.085), landmarkWood)
+      jamb.position.set(side * 0.205, 0.52, 0.79)
+      landmark.add(jamb)
+    }
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(0.47, 0.07, 0.085), landmarkWood)
+    lintel.position.set(0, 0.93, 0.79)
+    landmark.add(lintel)
     const knob = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), landmarkMetal)
     knob.position.set(0.11, 0.48, 0.81)
     landmark.add(knob)
@@ -602,8 +606,8 @@ function createIsland(name: string, x: number, y: number, z: number, radius: num
       chimney.position.set(-0.23, 1.45, -0.16)
       hut.add(chimney)
       const chimneyCap = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.07, 0.24), landmarkMetal)
-      chimneyCap.position.y = 1.72
-      chimney.add(chimneyCap)
+      chimneyCap.position.set(-0.23, 1.72, -0.16)
+      hut.add(chimneyCap)
       addWindow((i - 1) * 1.0, 0.55, (i % 2) * 0.9 + 0.03, 0.16, 0.22)
       landmark.add(hut)
     }
