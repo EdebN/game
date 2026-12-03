@@ -138,6 +138,7 @@ const meadowMaterials = ['#b8ad70', '#d1bd7a', '#82945c'].map(color =>
 )
 
 const islands: THREE.Group[] = []
+const waterfallStreams: THREE.Group[] = []
 type SalvageItem = { mesh: THREE.Group; island: THREE.Group; collected: boolean }
 const salvageItems: SalvageItem[] = []
 type PassengerContract = { name: string; from: string; to: string; reward: number; parts: number }
@@ -500,6 +501,28 @@ function createIsland(name: string, x: number, y: number, z: number, radius: num
     island.add(shard)
   }
 
+  // Narrow waterfalls spill from the island's underside into the cloud sea.
+  const waterMaterial = new THREE.MeshStandardMaterial({ color: '#a6d7d1', emissive: '#376f73', emissiveIntensity: 0.32, transparent: true, opacity: 0.62, roughness: 0.2, metalness: 0.08 })
+  const waterGroup = new THREE.Group()
+  for (let stream = 0; stream < 2; stream++) {
+    const angle = stream * Math.PI + rand() * 0.7
+    const start = new THREE.Vector3(Math.cos(angle) * radius * 0.58, -height * 0.22, Math.sin(angle) * radius * 0.58)
+    const end = new THREE.Vector3(start.x * 0.72, -height - 2.1 - rand() * 1.8, start.z * 0.72)
+    const points = [
+      start,
+      new THREE.Vector3(start.x * 1.08, start.y - height * 0.22, start.z * 1.08),
+      new THREE.Vector3(end.x * 0.92, end.y * 0.58, end.z * 0.92),
+      end
+    ]
+    const streamMesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 18, 0.045, 6, false), waterMaterial)
+    waterGroup.add(streamMesh)
+    const spray = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), waterMaterial)
+    spray.position.copy(end)
+    waterGroup.add(spray)
+  }
+  island.add(waterGroup)
+  waterfallStreams.push(waterGroup)
+
   scene.add(island)
   islands.push(island)
   return island
@@ -546,6 +569,19 @@ function createBridge(from: THREE.Group, to: THREE.Group) {
       const railPost = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.72, 0.11), bridgeDark)
       railPost.position.copy(point).add(new THREE.Vector3(Math.cos(angle) * side * 1.16, 0.42, -Math.sin(angle) * side * 1.16))
       bridge.add(railPost)
+    }
+    // Every few spans, a little brass lantern hangs from the outer rail.
+    if (i % 7 === 3) {
+      const side = i % 2 === 0 ? 1 : -1
+      const lantern = new THREE.Group()
+      lantern.position.copy(point).add(new THREE.Vector3(Math.cos(angle) * side * 1.18, 0.08, -Math.sin(angle) * side * 1.18))
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.28, 0.18), bridgeBrass)
+      const glow = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffd995' }))
+      glow.position.y = -0.02
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.13, 4), bridgeDark)
+      cap.position.y = 0.2
+      lantern.add(frame, glow, cap)
+      bridge.add(lantern)
     }
   }
   for (const side of [-1, 1]) {
@@ -1539,6 +1575,10 @@ function animate() {
   clouds.forEach((cloud, i) => {
     cloud.position.x = cloud.userData.baseX + Math.sin(elapsed * 0.035 + i * 0.8) * 1.15
     cloud.position.z = cloud.userData.baseZ + Math.cos(elapsed * 0.028 + i * 0.7) * 0.75
+  })
+  waterfallStreams.forEach((stream, i) => {
+    stream.scale.x = 1 + Math.sin(elapsed * 1.35 + i) * 0.035
+    stream.scale.z = 1 + Math.cos(elapsed * 1.1 + i * 0.7) * 0.035
   })
   distantIsles.forEach((isle, i) => {
     isle.position.y = isle.userData.baseY + Math.sin(elapsed * 0.22 + isle.userData.phase) * 0.38
