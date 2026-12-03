@@ -523,6 +523,48 @@ function createIsland(name: string, x: number, y: number, z: number, radius: num
   island.add(waterGroup)
   waterfallStreams.push(waterGroup)
 
+  // Small lived-in details: mushroom clusters and weathered wayfinding stones.
+  const mushroomStem = new THREE.MeshStandardMaterial({ color: '#e5d4ae', roughness: 0.9 })
+  const mushroomCaps = [
+    new THREE.MeshStandardMaterial({ color: '#b86f4d', roughness: 0.82 }),
+    new THREE.MeshStandardMaterial({ color: '#d1a45e', roughness: 0.84 }),
+    new THREE.MeshStandardMaterial({ color: '#9a9a70', roughness: 0.9 })
+  ]
+  for (let i = 0; i < 5; i++) {
+    const angle = rand() * Math.PI * 2
+    const distance = radius * (0.42 + rand() * 0.34)
+    const cluster = new THREE.Group()
+    cluster.position.set(Math.cos(angle) * distance, 0.17, Math.sin(angle) * distance)
+    const count = 2 + Math.floor(rand() * 2)
+    for (let j = 0; j < count; j++) {
+      const stemHeight = 0.12 + rand() * 0.13
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, stemHeight, 7), mushroomStem)
+      stem.position.set((rand() - 0.5) * 0.22, stemHeight / 2, (rand() - 0.5) * 0.22)
+      cluster.add(stem)
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.12 + rand() * 0.055, 9, 6, 0, Math.PI * 2, 0, Math.PI * 0.58), mushroomCaps[Math.floor(rand() * mushroomCaps.length)])
+      cap.position.set(stem.position.x, stemHeight + 0.025, stem.position.z)
+      cap.scale.y = 0.58
+      cluster.add(cap)
+    }
+    island.add(cluster)
+  }
+  for (let i = 0; i < 4; i++) {
+    const angle = (i / 4) * Math.PI * 2 + 0.3
+    const distance = radius * (0.72 + rand() * 0.08)
+    const marker = new THREE.Group()
+    marker.position.set(Math.cos(angle) * distance, 0.18, Math.sin(angle) * distance)
+    const stone = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22 + rand() * 0.1, 0), rockMaterials[i % rockMaterials.length])
+    stone.scale.set(1.2, 0.65, 0.9)
+    stone.rotation.set(rand(), rand() * Math.PI, rand())
+    stone.castShadow = true
+    marker.add(stone)
+    const lichen = new THREE.Mesh(new THREE.SphereGeometry(0.075, 6, 5), leafMaterials[(i + 2) % leafMaterials.length])
+    lichen.position.set(0.08, 0.12, 0.02)
+    lichen.scale.set(1.4, 0.45, 1)
+    marker.add(lichen)
+    island.add(marker)
+  }
+
   scene.add(island)
   islands.push(island)
   return island
@@ -1549,6 +1591,51 @@ function updateFlight(delta: number) {
   altitudeReadout.textContent = String(Math.round(ship.position.y * 100))
 }
 
+// A soft painted sky dome adds a proper horizon instead of a flat background.
+const skyDomeGeometry = new THREE.SphereGeometry(220, 32, 18)
+const skyDomeMaterial = new THREE.ShaderMaterial({
+  side: THREE.BackSide,
+  depthWrite: false,
+  vertexShader: `varying vec3 vWorld;
+    void main() {
+      vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+      vWorld = worldPosition.xyz;
+      gl_Position = projectionMatrix * viewMatrix * worldPosition;
+    }`,
+  fragmentShader: `varying vec3 vWorld;
+    void main() {
+      float h = clamp(normalize(vWorld).y * 0.5 + 0.5, 0.0, 1.0);
+      vec3 horizon = vec3(0.82, 0.86, 0.79);
+      vec3 zenith = vec3(0.39, 0.58, 0.62);
+      vec3 upper = mix(horizon, zenith, smoothstep(0.08, 0.92, h));
+      float warmth = exp(-pow((h - 0.43) * 5.0, 2.0)) * 0.12;
+      upper = mix(upper, vec3(0.96, 0.79, 0.57), warmth);
+      gl_FragColor = vec4(upper, 1.0);
+    }`
+})
+const skyDome = new THREE.Mesh(skyDomeGeometry, skyDomeMaterial)
+skyDome.frustumCulled = false
+skyDome.renderOrder = -1000
+scene.add(skyDome)
+
+// Fine golden pollen catches the light around the settled islands.
+const pollenPositions = new Float32Array(420 * 3)
+for (let i = 0; i < 420; i++) {
+  const island = islands[i % islands.length]
+  const angle = rand() * Math.PI * 2
+  const radius = Number(island.userData.radius) * (0.45 + rand() * 1.15)
+  pollenPositions[i * 3] = island.position.x + Math.cos(angle) * radius
+  pollenPositions[i * 3 + 1] = island.position.y + rand() * 7 + 0.5
+  pollenPositions[i * 3 + 2] = island.position.z + Math.sin(angle) * radius
+}
+const pollenGeometry = new THREE.BufferGeometry()
+pollenGeometry.setAttribute('position', new THREE.BufferAttribute(pollenPositions, 3))
+const pollen = new THREE.Points(pollenGeometry, new THREE.PointsMaterial({
+  color: '#f4dba2', size: 0.075, transparent: true, opacity: 0.58,
+  sizeAttenuation: true, depthWrite: false
+}))
+scene.add(pollen)
+
 const clock = new THREE.Clock()
 function animate() {
   requestAnimationFrame(animate)
@@ -1591,6 +1678,7 @@ function animate() {
     flock.rotation.y = Math.sin(phase) * 0.18
   })
   dust.rotation.y = elapsed * 0.003
+  pollen.rotation.y = elapsed * 0.002
   renderer.render(scene, camera)
 }
 animate()
