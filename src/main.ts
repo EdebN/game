@@ -97,21 +97,20 @@ function createIsland(name: string, x: number, y: number, z: number, radius: num
   const island = new THREE.Group()
   island.position.set(x, y, z)
   island.userData.name = name
+  island.userData.baseY = y
 
   const segments = 11 + Math.floor(rand() * 5)
   const points: THREE.Vector2[] = []
-  const irregularity: number[] = []
   for (let i = 0; i < segments; i++) {
     const angle = (i / segments) * Math.PI * 2
     const r = radius * (0.83 + rand() * 0.24)
     points.push(new THREE.Vector2(Math.cos(angle) * r, Math.sin(angle) * r))
-    irregularity.push(r / radius)
   }
 
   const topVertices: number[] = [0, 0.12, 0]
   const topIndices: number[] = []
   for (const point of points) topVertices.push(point.x, 0.12 + (rand() - 0.5) * 0.09, point.y)
-  for (let i = 0; i < segments; i++) topIndices.push(0, i + 1, ((i + 1) % segments) + 1)
+  for (let i = 0; i < segments; i++) topIndices.push(0, ((i + 1) % segments) + 1, i + 1)
   const topGeometry = new THREE.BufferGeometry()
   topGeometry.setAttribute('position', new THREE.Float32BufferAttribute(topVertices, 3))
   topGeometry.setIndex(topIndices)
@@ -234,6 +233,8 @@ const clouds: THREE.Group[] = []
 function createCloud(x: number, y: number, z: number, scale: number) {
   const cloud = new THREE.Group()
   cloud.position.set(x, y, z)
+  cloud.userData.baseX = x
+  cloud.userData.baseZ = z
   cloud.scale.setScalar(scale)
   for (let i = 0; i < 8; i++) {
     const puff = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 9), cloudMaterial)
@@ -294,12 +295,12 @@ function animate() {
   const elapsed = clock.getElapsedTime()
   controls.update()
   islands.forEach((island, i) => {
-    island.position.y += Math.sin(elapsed * 0.55 + i * 1.7) * 0.0018
+    island.position.y = island.userData.baseY + Math.sin(elapsed * 0.55 + i * 1.7) * 0.12
     island.rotation.y = Math.sin(elapsed * 0.12 + i) * 0.012
   })
   clouds.forEach((cloud, i) => {
-    cloud.position.x += Math.sin(elapsed * 0.07 + i) * 0.0015
-    cloud.position.z += Math.cos(elapsed * 0.05 + i) * 0.001
+    cloud.position.x = cloud.userData.baseX + Math.sin(elapsed * 0.07 + i) * 0.65
+    cloud.position.z = cloud.userData.baseZ + Math.cos(elapsed * 0.05 + i) * 0.35
   })
   dust.rotation.y = elapsed * 0.003
   renderer.render(scene, camera)
