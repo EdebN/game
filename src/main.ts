@@ -12,6 +12,21 @@ app.innerHTML = `
       </div>
       <div class="coordinates"><span class="live-dot"></span> SKY ATLAS <span id="island-count">00 / 06 MAPPED</span></div>
     </div>
+    <div class="start-screen" id="start-screen">
+      <div class="start-card">
+        <span class="eyebrow">A SKY-BOUND EXPEDITION</span>
+        <h1>THE CLOUD-CHARTIST</h1>
+        <p>The Western Reaches have drifted apart. Reconnect the islands, chart the veil, and give the sky its pathways back.</p>
+        <button id="start-game">BEGIN EXPEDITION <span>↗</span></button>
+        <small> A QUIET EXPLORATION GAME · NO COMBAT · JUST THE SKY</small>
+      </div>
+    </div>
+    <div class="tutorial-card" id="tutorial-card">
+      <span class="eyebrow" id="tutorial-step">FIELD GUIDE · 01 / 03</span>
+      <strong id="tutorial-title">TAKE THE HELM</strong>
+      <p id="tutorial-copy">Board your Sky-Cutter. Use W and S to move, A and D to steer, and Space or Shift to change altitude.</p>
+      <button id="tutorial-next">NEXT LESSON <span>↗</span></button>
+    </div>
     <div class="intro">
       <span class="eyebrow">THE WESTERN REACHES</span>
       <h1>A world<br>above the clouds.</h1>
@@ -56,8 +71,8 @@ app.innerHTML = `
 
 const world = document.querySelector<HTMLDivElement>('.world')!
 const scene = new THREE.Scene()
-scene.background = new THREE.Color('#a9c5c8')
-scene.fog = new THREE.FogExp2('#d5ded2', 0.0068)
+scene.background = new THREE.Color('#b7c9c7')
+scene.fog = new THREE.FogExp2('#d5ded2', 0.018)
 
 const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 500)
 camera.position.set(16, 13, 25)
@@ -355,16 +370,71 @@ function createIsland(name: string, x: number, y: number, z: number, radius: num
   return island
 }
 
-createIsland('Morrow Isle', 0, 4, 0, 5.1, 4.4, 13)
-createIsland('The Lantern', -10, 8, -8, 3.3, 3.1, 7)
-createIsland('Fernwake', 11, 2, -9, 4.0, 3.8, 10)
-createIsland('Old Crown', -13, 1, 9, 4.2, 5.2, 8)
-createIsland('Little Haven', 9, 11, 10, 2.7, 2.8, 6)
-createIsland('The Far Shelf', 1, -2, -17, 3.7, 3.9, 5)
+createIsland('Morrow Isle', 0, 4, 0, 8.6, 5.8, 24)
+createIsland('The Lantern', -19, 8, -15, 5.8, 4.1, 13)
+createIsland('Fernwake', 20, 2, -15, 6.4, 4.8, 18)
+createIsland('Old Crown', -20, 1, 17, 6.2, 6.2, 16)
+createIsland('Little Haven', 19, 11, 18, 5.3, 3.8, 13)
+createIsland('The Far Shelf', 0, -2, -28, 6.0, 4.8, 12)
+
+// Timber causeways connect the outer settlements to Morrow Isle, the central hub.
+const bridgeWood = new THREE.MeshStandardMaterial({ color: '#80583b', roughness: 0.86 })
+const bridgeDark = new THREE.MeshStandardMaterial({ color: '#49392e', roughness: 0.9 })
+const bridgeBrass = new THREE.MeshStandardMaterial({ color: '#b38a50', metalness: 0.45, roughness: 0.42 })
+function createBridge(from: THREE.Group, to: THREE.Group) {
+  const a = from.position.clone()
+  const b = to.position.clone()
+  const direction = new THREE.Vector3(b.x - a.x, 0, b.z - a.z).normalize()
+  const start = a.clone().addScaledVector(direction, Number(from.userData.radius) * 0.83)
+  const end = b.clone().addScaledVector(direction, -Number(to.userData.radius) * 0.83)
+  start.y += 0.38
+  end.y += 0.38
+  const span = new THREE.Vector3().subVectors(end, start)
+  const length = span.length()
+  const angle = Math.atan2(span.x, span.z)
+  const bridge = new THREE.Group()
+  const count = Math.max(8, Math.ceil(length / 0.78))
+  for (let i = 0; i < count; i++) {
+    const t = (i + 0.5) / count
+    const point = start.clone().lerp(end, t)
+    point.y += Math.sin(t * Math.PI) * 0.75
+    const plank = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.16, length / count * 0.92), bridgeWood)
+    plank.position.copy(point)
+    plank.rotation.y = angle
+    plank.rotation.x = -Math.cos(t * Math.PI) * 0.035
+    plank.castShadow = true
+    plank.receiveShadow = true
+    bridge.add(plank)
+    for (const side of [-1, 1]) {
+      const railPost = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.72, 0.11), bridgeDark)
+      railPost.position.copy(point).add(new THREE.Vector3(Math.cos(angle) * side * 1.16, 0.42, -Math.sin(angle) * side * 1.16))
+      bridge.add(railPost)
+    }
+  }
+  for (const side of [-1, 1]) {
+    const railPoints: THREE.Vector3[] = []
+    for (let i = 0; i <= 20; i++) {
+      const t = i / 20
+      const point = start.clone().lerp(end, t)
+      point.y += Math.sin(t * Math.PI) * 0.75 + 0.78
+      point.x += Math.cos(angle) * side * 1.16
+      point.z -= Math.sin(angle) * side * 1.16
+      railPoints.push(point)
+    }
+    const rope = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(railPoints), 40, 0.055, 6, false), bridgeBrass)
+    bridge.add(rope)
+  }
+  scene.add(bridge)
+}
+const centralHub = islands.find(island => island.userData.name === 'Morrow Isle')!
+for (const island of islands) if (island !== centralHub) createBridge(centralHub, island)
+
+// A dense ring of cloud banks forms the visible boundary of the known sky.
+
 
 // The Sky-Cutter: a compact timber airship with a canvas gas envelope.
 const ship = new THREE.Group()
-ship.position.set(19, 15, 17)
+ship.position.set(11, 10, 4)
 ship.rotation.y = -0.42
 ship.userData.baseY = ship.position.y
 scene.add(ship)
@@ -577,6 +647,12 @@ createCloud(-30, -5, 10, 2.8)
 createCloud(28, 15, -30, 3.2)
 createCloud(-8, 18, 30, 3.4)
 createCloud(42, -7, -8, 3.0)
+for (let i = 0; i < 32; i++) {
+  const angle = (i / 32) * Math.PI * 2
+  const radius = 43 + rand() * 7
+  const height = -5 + rand() * 25
+  createCloud(Math.cos(angle) * radius, height, Math.sin(angle) * radius, 3.8 + rand() * 2.2)
+}
 
 // Distant atmospheric specks give the sky a sense of scale.
 const dustGeometry = new THREE.BufferGeometry()
@@ -648,6 +724,44 @@ let verticalSpeed = 0
 const velocity = new THREE.Vector3()
 const pressed = new Set<string>()
 const boardButton = document.querySelector<HTMLButtonElement>('#board-button')!
+boardButton.style.display = 'none'
+const startScreen = document.querySelector<HTMLDivElement>('#start-screen')!
+const startGameButton = document.querySelector<HTMLButtonElement>('#start-game')!
+const tutorialCard = document.querySelector<HTMLDivElement>('#tutorial-card')!
+const tutorialStep = document.querySelector<HTMLElement>('#tutorial-step')!
+const tutorialTitle = document.querySelector<HTMLElement>('#tutorial-title')!
+const tutorialCopy = document.querySelector<HTMLElement>('#tutorial-copy')!
+const tutorialNext = document.querySelector<HTMLButtonElement>('#tutorial-next')!
+let gameStarted = false
+let tutorialIndex = 0
+const tutorialLessons = [
+  { title: 'TAKE THE HELM', copy: 'Board your Sky-Cutter. W and S control throttle, A and D steer, and Space or Shift changes altitude.' },
+  { title: 'LAND WITHOUT THE FUSS', copy: 'Fly near any island and lower your altitude. When the landing prompt appears, press L or click LAND. You no longer need a perfect approach.' },
+  { title: 'RECONNECT THE REACHES', copy: 'Explore Morrow Isle, gather salvage, meet passengers and follow the timber bridges to the outer islands. The cloud wall marks the edge of the charted world.' }
+]
+function showTutorialLesson() {
+  const lesson = tutorialLessons[tutorialIndex]
+  tutorialStep.textContent = `FIELD GUIDE · 0${tutorialIndex + 1} / 03`
+  tutorialTitle.textContent = lesson.title
+  tutorialCopy.textContent = lesson.copy
+  tutorialNext.textContent = tutorialIndex === tutorialLessons.length - 1 ? 'BEGIN EXPLORING ↗' : 'NEXT LESSON ↗'
+}
+startGameButton.addEventListener('click', () => {
+  gameStarted = true
+  startScreen.style.display = 'none'
+  tutorialCard.style.display = 'block'
+  showTutorialLesson()
+  controls.autoRotate = false
+  boardButton.style.display = 'block'
+})
+tutorialNext.addEventListener('click', () => {
+  tutorialIndex += 1
+  if (tutorialIndex >= tutorialLessons.length) {
+    tutorialCard.style.display = 'none'
+    return
+  }
+  showTutorialLesson()
+})
 const flightHud = document.querySelector<HTMLDivElement>('#flight-hud')!
 const speedReadout = document.querySelector<HTMLElement>('#speed-readout')!
 const altitudeReadout = document.querySelector<HTMLElement>('#flight-altitude')!
@@ -871,12 +985,18 @@ let engineLevel = 0
 createPassenger()
 
 function findLandingIsland() {
-  return islands.find(island => {
-    const dx = ship.position.x - island.position.x
-    const dz = ship.position.z - island.position.z
-    return Math.hypot(dx, dz) < Number(island.userData.radius) * 0.62 &&
-      Math.abs(ship.position.y - (island.position.y + 2.5)) < 1.5
-  }) || null
+  // Landing is intentionally forgiving: broad horizontal capture and a generous height band.
+  return islands
+    .map(island => {
+      const dx = ship.position.x - island.position.x
+      const dz = ship.position.z - island.position.z
+      const distance = Math.hypot(dx, dz)
+      const radius = Number(island.userData.radius)
+      const heightError = Math.abs(ship.position.y - (island.position.y + 3.2))
+      return { island, distance, radius, heightError, score: distance / radius + heightError * 0.035 }
+    })
+    .filter(item => item.distance < item.radius * 1.45 && item.heightError < 8.5)
+    .sort((a, b) => a.score - b.score)[0]?.island || null
 }
 function landOnIsland() {
   const island = findLandingIsland()
@@ -885,9 +1005,12 @@ function landOnIsland() {
   flying = false
   exploring = true
   velocity.set(0, 0, 0)
-  ship.position.set(island.position.x + Number(island.userData.radius) * 0.72, island.position.y + 1.15, island.position.z + Number(island.userData.radius) * 0.12)
+  const landingRadius = Number(island.userData.radius)
+  const landingAngle = ship.position.clone().sub(island.position).setY(0).normalize()
+  if (landingAngle.lengthSq() < 0.01) landingAngle.set(1, 0, 0)
+  ship.position.set(island.position.x + landingAngle.x * landingRadius * 0.52, island.position.y + 1.55, island.position.z + landingAngle.z * landingRadius * 0.52)
   ship.userData.baseY = ship.position.y
-  player.position.set(island.position.x - Number(island.userData.radius) * 0.42, island.position.y + 0.2, island.position.z - Number(island.userData.radius) * 0.28)
+  player.position.set(island.position.x - landingRadius * 0.22, island.position.y + 0.2, island.position.z - landingRadius * 0.18)
   player.visible = true
   world.classList.remove('flight-mode')
   world.classList.add('explore-mode')
@@ -1053,7 +1176,7 @@ function updateFlight(delta: number) {
     }
   }
 
-  landButton.style.display = findLandingIsland() ? 'block' : 'none'
+  landButton.style.display = gameStarted && findLandingIsland() ? 'block' : 'none'
 
   const target = currentSurveyIsland()
   if (target) {
