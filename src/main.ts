@@ -287,41 +287,88 @@ function createIsland(name: string, x: number, y: number, z: number, radius: num
     island.add(ledge)
   }
 
-  // Wind-shaped orchard trees with forked trunks and clustered crowns.
+  // Orchard trees with tapered trunks, visible roots and layered, wind-shaped crowns.
   for (let i = 0; i < treeCount; i++) {
     const a = rand() * Math.PI * 2
     const r = Math.sqrt(rand()) * radius * 0.66
     const tx = Math.cos(a) * r
     const tz = Math.sin(a) * r
-    const trunkHeight = 0.8 + rand() * 0.7
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.13, trunkHeight, 7), trunkMaterial)
-    trunk.position.set(tx, 0.13 + trunkHeight / 2, tz)
-    trunk.rotation.z = (rand() - 0.5) * 0.22
+    const trunkHeight = 0.92 + rand() * 0.72
+    const lean = (rand() - 0.5) * 0.28
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.15, trunkHeight, 9, 3), trunkMaterial)
+    trunk.position.set(tx + lean * 0.35, 0.13 + trunkHeight / 2, tz)
+    trunk.rotation.z = lean
     trunk.castShadow = true
+    trunk.receiveShadow = true
     island.add(trunk)
-    for (let branch = 0; branch < 2; branch++) {
-      const limb = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.065, 0.48, 6), barkLight)
-      limb.position.set(tx + (branch ? 0.18 : -0.18), 0.48 + trunkHeight * 0.58, tz)
-      limb.rotation.z = branch ? -0.55 : 0.55
-      limb.castShadow = true
-      island.add(limb)
+    for (let root = 0; root < 3; root++) {
+      const ra = a + root * Math.PI * 2 / 3 + rand() * 0.3
+      const rootMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.075, 0.48, 6), trunkMaterial)
+      rootMesh.position.set(tx + Math.cos(ra) * 0.19, 0.22, tz + Math.sin(ra) * 0.19)
+      rootMesh.rotation.z = Math.cos(ra) * 0.62
+      rootMesh.rotation.x = Math.sin(ra) * 0.62
+      island.add(rootMesh)
     }
     const crown = new THREE.Group()
-    crown.position.set(tx, 0.15 + trunkHeight, tz)
-    const crownSize = 0.52 + rand() * 0.28
-    for (let j = 0; j < 5; j++) {
-      const foliage = new THREE.Mesh(
-        new THREE.IcosahedronGeometry(crownSize * (0.72 + rand() * 0.34), 1),
-        leafMaterials[Math.floor(rand() * leafMaterials.length)]
-      )
-      foliage.position.set((rand() - 0.5) * 0.68, (rand() - 0.5) * 0.52, (rand() - 0.5) * 0.68)
-      foliage.scale.set(1.0 + rand() * 0.45, 0.78 + rand() * 0.35, 0.92 + rand() * 0.38)
+    crown.position.set(tx + lean, 0.15 + trunkHeight, tz)
+    const crownSize = 0.48 + rand() * 0.3
+    const crownLayers = [
+      { x: 0, y: 0.12, z: 0, scale: [1.05, 0.82, 0.98] },
+      { x: -0.34, y: -0.08, z: 0.08, scale: [0.76, 0.78, 0.82] },
+      { x: 0.32, y: 0.02, z: -0.12, scale: [0.82, 0.78, 0.76] },
+      { x: 0.02, y: 0.42, z: 0.05, scale: [0.76, 0.82, 0.78] },
+      { x: 0.08, y: -0.24, z: -0.34, scale: [0.7, 0.66, 0.72] }
+    ]
+    for (const layer of crownLayers) {
+      const foliage = new THREE.Mesh(new THREE.IcosahedronGeometry(crownSize, 2), leafMaterials[Math.floor(rand() * leafMaterials.length)])
+      foliage.position.set(layer.x * crownSize, layer.y * crownSize, layer.z * crownSize)
+      foliage.scale.set(layer.scale[0], layer.scale[1], layer.scale[2])
+      foliage.rotation.set(rand() * 0.25, rand() * Math.PI, rand() * 0.2)
       foliage.castShadow = true
+      foliage.receiveShadow = true
       crown.add(foliage)
+    }
+    // Fine outer leaf clusters break the silhouette without turning it into a sphere.
+    for (let leaf = 0; leaf < 4; leaf++) {
+      const la = leaf * Math.PI * 0.5 + rand() * 0.35
+      const sprig = new THREE.Mesh(new THREE.IcosahedronGeometry(crownSize * 0.32, 1), leafMaterials[Math.floor(rand() * leafMaterials.length)])
+      sprig.position.set(Math.cos(la) * crownSize * 0.72, (rand() - 0.5) * crownSize * 0.7, Math.sin(la) * crownSize * 0.72)
+      sprig.scale.set(1.2, 0.85, 1.05)
+      crown.add(sprig)
     }
     island.add(crown)
   }
-  // Pebbled paths and patches of meadow flowers.
+
+  // A worn, gently winding flagstone path leads from the island's landmark toward its rim.
+  const pathAngle = rand() * Math.PI * 2
+  const pathPoints = [
+    new THREE.Vector3(-Math.cos(pathAngle) * radius * 0.12, 0.19, -Math.sin(pathAngle) * radius * 0.12),
+    new THREE.Vector3(-Math.cos(pathAngle) * radius * 0.02 + Math.sin(pathAngle) * 0.22, 0.19, -Math.sin(pathAngle) * radius * 0.02 - Math.cos(pathAngle) * 0.22),
+    new THREE.Vector3(Math.cos(pathAngle) * radius * 0.25, 0.19, Math.sin(pathAngle) * radius * 0.25),
+    new THREE.Vector3(Math.cos(pathAngle) * radius * 0.66, 0.19, Math.sin(pathAngle) * radius * 0.66)
+  ]
+  const pathCurve = new THREE.CatmullRomCurve3(pathPoints)
+  const pathStone = new THREE.MeshStandardMaterial({ color: '#a69b83', roughness: 1, flatShading: true })
+  const pathShadow = new THREE.MeshStandardMaterial({ color: '#6d6c5d', roughness: 1 })
+  for (let stoneIndex = 0; stoneIndex < 25; stoneIndex++) {
+    const t = stoneIndex / 24
+    const point = pathCurve.getPoint(t)
+    const tangent = pathCurve.getTangent(t)
+    const slab = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18 + rand() * 0.1, 0.2 + rand() * 0.1, 0.075, 6 + Math.floor(rand() * 3)),
+      stoneIndex % 4 === 0 ? pathShadow : pathStone
+    )
+    slab.position.copy(point)
+    slab.position.x += (rand() - 0.5) * 0.18
+    slab.position.z += (rand() - 0.5) * 0.18
+    slab.rotation.y = Math.atan2(tangent.x, tangent.z) + (rand() - 0.5) * 0.55
+    slab.rotation.x = (rand() - 0.5) * 0.12
+    slab.scale.set(1.25 + rand() * 0.5, 1, 0.78 + rand() * 0.38)
+    slab.receiveShadow = true
+    island.add(slab)
+  }
+
+  // Meadow flowers grow in small, varied patches rather than a uniform scatter.
   for (let i = 0; i < 28; i++) {
     const a = rand() * Math.PI * 2
     const r = Math.sqrt(rand()) * radius * 0.78
@@ -626,6 +673,32 @@ function createBridge(from: THREE.Group, to: THREE.Group) {
       bridge.add(lantern)
     }
   }
+  // Curved timber stringers support the deck and soften the repeated plank silhouette.
+  for (const side of [-1, 1]) {
+    const supportPoints: THREE.Vector3[] = []
+    for (let i = 0; i <= 24; i++) {
+      const t = i / 24
+      const point = start.clone().lerp(end, t)
+      point.y += Math.sin(t * Math.PI) * 0.75 - 0.2
+      point.x += Math.cos(angle) * side * 0.98
+      point.z -= Math.sin(angle) * side * 0.98
+      supportPoints.push(point)
+    }
+    const stringer = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(supportPoints), 48, 0.095, 7, false), bridgeDark)
+    stringer.castShadow = true
+    bridge.add(stringer)
+  }
+  // Small brass nail heads make the individual deck boards feel constructed.
+  for (let i = 0; i < count; i += 2) {
+    const t = (i + 0.5) / count
+    const point = start.clone().lerp(end, t)
+    point.y += Math.sin(t * Math.PI) * 0.75 + 0.085
+    for (const side of [-1, 1]) {
+      const nail = new THREE.Mesh(new THREE.SphereGeometry(0.035, 7, 6), bridgeBrass)
+      nail.position.copy(point).add(new THREE.Vector3(Math.cos(angle) * side * 0.92, 0, -Math.sin(angle) * side * 0.92))
+      bridge.add(nail)
+    }
+  }
   for (const side of [-1, 1]) {
     const railPoints: THREE.Vector3[] = []
     for (let i = 0; i <= 20; i++) {
@@ -869,19 +942,24 @@ function createCloud(x: number, y: number, z: number, scale: number) {
   cloud.userData.baseX = x
   cloud.userData.baseZ = z
   cloud.scale.setScalar(scale)
-  const puffCount = 13 + Math.floor(rand() * 7)
+  // A long soft core joins the lobes into a single cloud bank.
+  const core = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), cloudMaterial)
+  core.scale.set(2.45, 0.62, 1.12)
+  core.position.y = -0.02
+  cloud.add(core)
+  const puffCount = 15 + Math.floor(rand() * 5)
   for (let i = 0; i < puffCount; i++) {
-    const puff = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), i % 4 === 0 ? cloudShadowMaterial : cloudMaterial)
+    const puff = new THREE.Mesh(new THREE.SphereGeometry(1, 22, 16), i % 5 === 0 ? cloudShadowMaterial : cloudMaterial)
     const spread = (i / puffCount) * Math.PI * 2
-    const ring = 0.5 + rand() * 2.1
-    puff.position.set(Math.cos(spread) * ring + (rand() - 0.5) * 0.8, (rand() - 0.5) * 0.72, Math.sin(spread) * ring * 0.48)
-    puff.scale.set(0.95 + rand() * 1.55, 0.42 + rand() * 0.68, 0.82 + rand() * 1.15)
+    const ring = 0.55 + rand() * 1.9
+    puff.position.set(Math.cos(spread) * ring + (rand() - 0.5) * 0.55, 0.05 + rand() * 0.48, Math.sin(spread) * ring * 0.46)
+    puff.scale.set(0.82 + rand() * 0.92, 0.42 + rand() * 0.48, 0.72 + rand() * 0.82)
     cloud.add(puff)
   }
-  // A broad, flattened underside gives each bank a coherent silhouette.
-  const base = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 12), cloudShadowMaterial)
-  base.scale.set(2.5, 0.46, 1.25)
-  base.position.y = -0.42
+  // Cool shaded undersides add volume without making the clouds look grey.
+  const base = new THREE.Mesh(new THREE.SphereGeometry(1, 22, 14), cloudShadowMaterial)
+  base.scale.set(2.2, 0.32, 1.08)
+  base.position.y = -0.38
   cloud.add(base)
   scene.add(cloud)
   clouds.push(cloud)
