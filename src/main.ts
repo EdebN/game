@@ -492,6 +492,71 @@ const exploreLocation = document.querySelector<HTMLElement>('#explore-location')
 const explorePrompt = document.querySelector<HTMLElement>('#explore-prompt')!
 const salvageCountReadout = document.querySelector<HTMLElement>('#salvage-count')!
 const partsCountReadout = document.querySelector<HTMLElement>('#parts-count')!
+
+const surveyTarget = document.querySelector<HTMLElement>('#survey-target')!
+const surveyDescription = document.querySelector<HTMLElement>('#survey-description')!
+const surveyPrompt = document.querySelector<HTMLElement>('#survey-prompt')!
+const surveyProgressBar = document.querySelector<HTMLElement>('#survey-progress-bar')!
+const surveyProgressText = document.querySelector<HTMLElement>('#survey-progress-text')!
+const chartCreditsReadout = document.querySelector<HTMLElement>('#chart-credits')!
+const islandCountReadout = document.querySelector<HTMLElement>('#island-count')!
+const surveyRoute = ['Little Haven', 'Fernwake', 'The Lantern', 'Old Crown', 'The Far Shelf', 'Morrow Isle']
+const mappedIslands = new Set<string>()
+let surveyIndex = 0
+let chartCredits = 0
+let surveyReady = false
+let surveyNoticeUntil = 0
+const surveyMarker = new THREE.Group()
+const markerRing = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.055, 8, 48), new THREE.MeshBasicMaterial({ color: '#f4cf82' }))
+markerRing.rotation.x = Math.PI / 2
+surveyMarker.add(markerRing)
+const markerStem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 2.2, 6), new THREE.MeshBasicMaterial({ color: '#f4cf82', transparent: true, opacity: 0.55 }))
+markerStem.position.y = 1.1
+surveyMarker.add(markerStem)
+scene.add(surveyMarker)
+
+function currentSurveyIsland() {
+  return islands.find(island => island.userData.name === surveyRoute[surveyIndex])
+}
+function updateSurveyUI() {
+  const mapped = mappedIslands.size
+  islandCountReadout.textContent = `${String(mapped).padStart(2, '0')} / 06 MAPPED`
+  surveyProgressText.textContent = `${mapped} OF 6 ISLANDS CHARTED`
+  surveyProgressBar.style.width = `${(mapped / surveyRoute.length) * 100}%`
+  chartCreditsReadout.textContent = String(chartCredits)
+  const target = currentSurveyIsland()
+  if (target) {
+    surveyTarget.textContent = String(target.userData.name).toUpperCase()
+    surveyDescription.textContent = 'Find the island and photograph it for the Western Reaches atlas.'
+    surveyMarker.visible = true
+    surveyMarker.position.set(target.position.x, target.position.y + Number(target.userData.terrainHeight) + 4.2, target.position.z)
+  } else {
+    surveyTarget.textContent = 'ATLAS COMPLETE'
+    surveyDescription.textContent = 'The Western Reaches have been charted. The sky is a little less unknown.'
+    surveyPrompt.textContent = 'CONTRACT COMPLETE'
+    surveyMarker.visible = false
+  }
+}
+function attemptSurvey() {
+  if (!flying) return
+  const target = currentSurveyIsland()
+  if (!target) return
+  const horizontal = Math.hypot(ship.position.x - target.position.x, ship.position.z - target.position.z)
+  const vertical = Math.abs(ship.position.y - target.position.y)
+  if (horizontal > Number(target.userData.radius) + 8 || vertical > 18) {
+    surveyPrompt.textContent = 'TOO FAR AWAY · MOVE CLOSER'
+    surveyNoticeUntil = clock.elapsedTime + 2.5
+    return
+  }
+  mappedIslands.add(String(target.userData.name))
+  chartCredits += 100
+  surveyIndex += 1
+  updateSurveyUI()
+  surveyPrompt.textContent = surveyIndex < surveyRoute.length ? 'SURVEY RECORDED · +100 CHARTS' : 'ATLAS COMPLETE · +100 CHARTS'
+  surveyNoticeUntil = clock.elapsedTime + 2.5
+}
+updateSurveyUI()
+
 const upgradeEngineButton = document.querySelector<HTMLButtonElement>('#upgrade-engine')!
 const player = new THREE.Group()
 const playerBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 0.78, 4, 8), new THREE.MeshStandardMaterial({ color: '#bd8b5d', roughness: 0.9 }))
