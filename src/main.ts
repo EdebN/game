@@ -72,7 +72,7 @@ app.innerHTML = `
 const world = document.querySelector<HTMLDivElement>('.world')!
 const scene = new THREE.Scene()
 scene.background = new THREE.Color('#b7c9c7')
-scene.fog = new THREE.FogExp2('#d5ded2', 0.018)
+scene.fog = new THREE.FogExp2('#d8e2d8', 0.014)
 
 const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 500)
 camera.position.set(16, 13, 25)
@@ -85,7 +85,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap
 renderer.shadowMap.autoUpdate = true
 renderer.outputColorSpace = THREE.SRGBColorSpace
 renderer.toneMapping = THREE.ACESFilmicToneMapping
-renderer.toneMappingExposure = 1.28
+renderer.toneMappingExposure = 1.18
 world.prepend(renderer.domElement)
 
 const controls = new OrbitControls(camera, renderer.domElement)
@@ -99,18 +99,18 @@ controls.minPolarAngle = 0.18
 controls.autoRotate = true
 controls.autoRotateSpeed = 0.22
 
-scene.add(new THREE.HemisphereLight('#e8f3e9', '#756b5b', 2.35))
-const sun = new THREE.DirectionalLight('#fff0d7', 3.6)
+scene.add(new THREE.HemisphereLight('#edf5ec', '#6d6758', 2.0))
+const sun = new THREE.DirectionalLight('#fff0d8', 3.1)
 sun.position.set(-24, 34, 18)
 sun.castShadow = true
-sun.shadow.mapSize.set(2048, 2048)
+sun.shadow.mapSize.set(3072, 3072)
 sun.shadow.camera.left = -35
 sun.shadow.camera.right = 35
 sun.shadow.camera.top = 35
 sun.shadow.camera.bottom = -35
 scene.add(sun)
 
-const fill = new THREE.DirectionalLight('#b4d8e6', 0.8)
+const fill = new THREE.DirectionalLight('#b7d9df', 1.05)
 fill.position.set(18, 8, -20)
 scene.add(fill)
 
@@ -363,6 +363,137 @@ function createIsland(name: string, x: number, y: number, z: number, radius: num
     tuft.scale.set(1.7, 0.3, 1)
     tuft.position.set(Math.cos(a) * r, 0.2, Math.sin(a) * r)
     island.add(tuft)
+  }
+
+  // A landmark gives every island a readable silhouette and a reason to explore it.
+  const landmark = new THREE.Group()
+  landmark.position.set(0, 0.22, 0)
+  const stoneBase = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.22, 0.28, 9), rockMaterials[1])
+  stoneBase.position.y = 0.18
+  stoneBase.castShadow = true
+  landmark.add(stoneBase)
+  const warmWindow = new THREE.MeshStandardMaterial({ color: '#f4d99a', emissive: '#d89b4b', emissiveIntensity: 0.42, roughness: 0.38 })
+  const landmarkStone = new THREE.MeshStandardMaterial({ color: '#b7aa8c', roughness: 0.94, flatShading: true })
+  const darkRoof = new THREE.MeshStandardMaterial({ color: '#665044', roughness: 0.9 })
+  const addWindow = (x: number, y: number, z: number, w = 0.18, h = 0.3) => {
+    const pane = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.045), warmWindow)
+    pane.position.set(x, y, z)
+    landmark.add(pane)
+  }
+  if (name === 'Morrow Isle') {
+    // The hub's old chart-house: timber frame, steep roof and a lit upper window.
+    const house = new THREE.Mesh(new THREE.BoxGeometry(1.85, 1.35, 1.45), timber)
+    house.position.y = 1.0
+    house.castShadow = true
+    landmark.add(house)
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(1.42, 1.05, 4), darkRoof)
+    roof.position.set(0, 2.18, 0)
+    roof.rotation.y = Math.PI / 4
+    roof.castShadow = true
+    landmark.add(roof)
+    addWindow(0, 1.12, 0.74, 0.32, 0.42)
+    const sign = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.24, 0.08), brass)
+    sign.position.set(0, 0.55, 0.79)
+    landmark.add(sign)
+    const chimney = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.85, 7), landmarkStone)
+    chimney.position.set(0.56, 2.1, -0.3)
+    landmark.add(chimney)
+  } else if (name === 'The Lantern') {
+    const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.72, 3.3, 9), landmarkStone)
+    tower.position.y = 1.85
+    tower.castShadow = true
+    landmark.add(tower)
+    const gallery = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.78, 0.18, 9), brass)
+    gallery.position.y = 3.25
+    landmark.add(gallery)
+    const lamp = new THREE.Mesh(new THREE.OctahedronGeometry(0.52, 1), warmWindow)
+    lamp.position.y = 3.82
+    landmark.add(lamp)
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.68, 0.72, 9), darkRoof)
+    cap.position.y = 4.42
+    landmark.add(cap)
+  } else if (name === 'Fernwake') {
+    const mill = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.72, 2.25, 8), landmarkStone)
+    mill.position.y = 1.28
+    mill.castShadow = true
+    landmark.add(mill)
+    const hub = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), brass)
+    hub.position.set(0, 2.55, 0.48)
+    landmark.add(hub)
+    for (let i = 0; i < 4; i++) {
+      const sail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.55, 0.08), canvas)
+      sail.position.set(0, 2.55, 0.48)
+      sail.rotation.z = i * Math.PI / 2
+      sail.translateY(0.82)
+      landmark.add(sail)
+    }
+  } else if (name === 'Old Crown') {
+    for (let i = 0; i < 5; i++) {
+      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.25, 2.5 + (i % 2) * 0.45, 7), landmarkStone)
+      const a = i / 5 * Math.PI * 2
+      pillar.position.set(Math.cos(a) * 0.95, 1.4, Math.sin(a) * 0.95)
+      pillar.castShadow = true
+      landmark.add(pillar)
+      const capital = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.18, 0.62), rockMaterials[2])
+      capital.position.set(pillar.position.x, pillar.position.y + 1.25 + (i % 2) * 0.22, pillar.position.z)
+      landmark.add(capital)
+    }
+    const brokenLintel = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.24, 0.28), landmarkStone)
+    brokenLintel.position.set(0, 2.65, 0)
+    brokenLintel.rotation.z = -0.12
+    landmark.add(brokenLintel)
+  } else if (name === 'Little Haven') {
+    for (let i = 0; i < 3; i++) {
+      const hut = new THREE.Group()
+      hut.position.set((i - 1) * 1.0, 0.1, (i % 2) * 0.9 - 0.35)
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.72, 0.72), i === 1 ? timber : barkLight)
+      body.position.y = 0.52
+      hut.add(body)
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(0.72, 0.72, 4), i === 1 ? darkRoof : bridgeWood)
+      roof.position.y = 1.24
+      roof.rotation.y = Math.PI / 4
+      hut.add(roof)
+      addWindow((i - 1) * 1.0, 0.55, (i % 2) * 0.9 + 0.03, 0.16, 0.22)
+      landmark.add(hut)
+    }
+  } else {
+    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.25, 0.45, 8), landmarkStone)
+    plinth.position.y = 0.38
+    landmark.add(plinth)
+    const column = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.23, 2.6, 8), brass)
+    column.position.y = 1.8
+    landmark.add(column)
+    const armillary = new THREE.Group()
+    armillary.position.y = 3.15
+    for (let i = 0; i < 3; i++) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.78 + i * 0.12, 0.035, 6, 32), brass)
+      ring.rotation.set(i * 0.7, i * 0.9, i * 0.45)
+      armillary.add(ring)
+    }
+    const star = new THREE.Mesh(new THREE.IcosahedronGeometry(0.25, 1), warmWindow)
+    armillary.add(star)
+    landmark.add(armillary)
+  }
+  island.add(landmark)
+
+  // A broken, pale-stone footpath leads from the island's landing edge to its landmark.
+  const pathMaterial = new THREE.MeshStandardMaterial({ color: '#c7b991', roughness: 1, flatShading: true })
+  for (let i = 0; i < 11; i++) {
+    const t = (i + 1) / 12
+    const stone = new THREE.Mesh(new THREE.CylinderGeometry(0.22 + rand() * 0.12, 0.28, 0.07, 6), pathMaterial)
+    stone.position.set(radius * 0.7 * (1 - t), 0.24, radius * 0.32 * (1 - t))
+    stone.rotation.y = rand() * Math.PI
+    island.add(stone)
+  }
+
+  // Small mineral seams catch the low sun around the floating rock's rim.
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2 + rand() * 0.35
+    const shard = new THREE.Mesh(new THREE.OctahedronGeometry(0.22 + rand() * 0.22, 0), new THREE.MeshStandardMaterial({ color: '#8fb8ae', emissive: '#315e57', emissiveIntensity: 0.18, roughness: 0.34, metalness: 0.18 }))
+    shard.position.set(Math.cos(a) * radius * 0.88, -height * (0.28 + rand() * 0.52), Math.sin(a) * radius * 0.88)
+    shard.rotation.set(rand() * 0.6, rand() * Math.PI, rand() * 0.6)
+    shard.castShadow = true
+    island.add(shard)
   }
 
   scene.add(island)
@@ -619,9 +750,9 @@ function createCloud(x: number, y: number, z: number, scale: number) {
   cloud.userData.baseX = x
   cloud.userData.baseZ = z
   cloud.scale.setScalar(scale)
-  const puffCount = 17 + Math.floor(rand() * 9)
+  const puffCount = 13 + Math.floor(rand() * 7)
   for (let i = 0; i < puffCount; i++) {
-    const puff = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), i % 4 === 0 ? cloudShadowMaterial : cloudMaterial)
+    const puff = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), i % 4 === 0 ? cloudShadowMaterial : cloudMaterial)
     const spread = (i / puffCount) * Math.PI * 2
     const ring = 0.5 + rand() * 2.1
     puff.position.set(Math.cos(spread) * ring + (rand() - 0.5) * 0.8, (rand() - 0.5) * 0.72, Math.sin(spread) * ring * 0.48)
@@ -663,7 +794,7 @@ for (let i = 0; i < 500; i++) {
   dustPositions.push((rand() - 0.5) * 100, (rand() - 0.5) * 55, (rand() - 0.5) * 100)
 }
 dustGeometry.setAttribute('position', new THREE.Float32BufferAttribute(dustPositions, 3))
-const dust = new THREE.Points(dustGeometry, new THREE.PointsMaterial({ color: '#fff3d8', size: 0.075, transparent: true, opacity: 0.5 }))
+const dust = new THREE.Points(dustGeometry, new THREE.PointsMaterial({ color: '#fff0d2', size: 0.055, transparent: true, opacity: 0.32 }))
 scene.add(dust)
 
 // A faint sun disc, placed far beyond the islands.
