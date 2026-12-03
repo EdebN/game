@@ -211,3 +211,81 @@ html, body, #app { width: 100%; height: 100%; margin: 0; overflow: hidden; }
   .explore-card > strong { font-size: 17px; }
   .land-button { bottom: 95px; }
 }
+
+
+.land-button {
+  display: none;
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  bottom: 88px;
+  transform: translateX(-50%);
+  padding: 12px 18px;
+  border: 1px solid rgba(245,236,214,.65);
+  background: rgba(42,57,47,.78);
+  color: #fff2d5;
+  font: 10px 'DM Mono', monospace;
+  letter-spacing: .13em;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+}
+.land-button:hover { background: rgba(69,86,62,.92); }
+.onfoot-hud {
+  display: none;
+  position: absolute;
+  z-index: 7;
+  inset: 0;
+  color: #f5ecd6;
+  pointer-events: none;
+  text-shadow: 0 1px 8px rgba(0,0,0,.55);
+}
+.explore-card {
+  position: absolute;
+  top: 88px;
+  left: 32px;
+  width: min(310px, calc(100vw - 64px));
+  padding: 18px 19px 15px;
+  background: rgba(35,48,43,.56);
+  border: 1px solid rgba(245,236,214,.38);
+  backdrop-filter: blur(12px);
+  text-shadow: none;
+}
+.explore-card .eyebrow { color: rgba(245,236,214,.65); }
+.explore-card > strong {
+  display: block;
+  margin-top: 8px;
+  color: #fff2d5;
+  font: 500 20px 'Playfair Display', Georgia, serif;
+}
+.explore-card p {
+  margin: 8px 0 14px;
+  color: rgba(255,247,228,.8);
+  font-size: 11px;
+  line-height: 1.55;
+}
+.explore-stats {
+  display: flex;
+  gap: 20px;
+  padding: 10px 0;
+  border-top: 1px solid rgba(255,255,255,.18);
+  color: rgba(255,247,228,.7);
+  font: 9px 'DM Mono', monospace;
+  letter-spacing: .08em;
+}
+.explore-stats b { color: #f4d493; font-size: 13px; font-weight: 500; }
+#explore-prompt {
+  padding-top: 10px;
+  border-top: 1px solid rgba(255,255,255,.18);
+  color: #f3d7a0;
+  font: 8px 'DM Mono', monospace;
+  letter-spacing: .08em;
+  line-height: 1.5;
+}
+.world.explore-mode .intro,
+.world.explore-mode .bottom-hud,
+.world.explore-mode .hud { opacity: 0; pointer-events: none; }
+@media (max-width: 700px) {
+  .explore-card { top: 76px; left: 18px; width: min(275px, calc(100vw - 36px)); padding: 14px; }
+  .explore-card > strong { font-size: 17px; }
+  .land-button { bottom: 95px; }
+}
