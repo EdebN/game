@@ -25,6 +25,12 @@ app.innerHTML = `
     </div>
     <div class="crosshair"><span></span><span></span></div>
     <button class="board-button" id="board-button">BOARD THE SKY-CUTTER <span>↗</span></button>
+    <button class="land-button" id="land-button">LAND ON ISLAND <span>↘</span></button>
+    <div class="onfoot-hud" id="onfoot-hud">
+      <div class="flight-top"><span id="explore-location">ISLAND EXPEDITION</span><button id="return-ship">RETURN TO SHIP <kbd>E</kbd></button></div>
+      <div class="explore-card"><span class="eyebrow">FIELD EXPEDITION</span><strong>SEARCH THE ISLAND</strong><p>Explore the meadow and collect the old-world salvage hidden among the trees.</p><div class="explore-stats"><span>SALVAGE <b id="salvage-count">0</b> / 18</span><span>PARTS <b id="parts-count">0</b></span></div><div id="explore-prompt">WASD TO WALK · SHIFT TO SPRINT · E TO COLLECT</div></div>
+      <div class="flight-controls"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> MOVE</span><span><kbd>SHIFT</kbd> SPRINT</span><span><kbd>E</kbd> INTERACT</span></div>
+    </div>
     <div class="flight-hud" id="flight-hud">
       <div class="flight-top"><span>SKY-CUTTER · FLIGHT DECK</span><button id="exit-flight">EXIT <kbd>E</kbd></button></div>
       <div class="flight-readout"><span>SPEED <b id="speed-readout">0</b> <small>km/h</small></span><span>ALTITUDE <b id="flight-altitude">2,480</b> <small>m</small></span></div>
@@ -107,6 +113,8 @@ const leafMaterials = ['#526d4c', '#6f8455', '#879566'].map(color =>
 )
 
 const islands: THREE.Group[] = []
+type SalvageItem = { mesh: THREE.Group; island: THREE.Group; collected: boolean }
+const salvageItems: SalvageItem[] = []
 
 function createIsland(name: string, x: number, y: number, z: number, radius: number, height: number, treeCount: number) {
   const island = new THREE.Group()
@@ -492,6 +500,34 @@ window.addEventListener('keydown', (event) => {
 window.addEventListener('keyup', (event) => pressed.delete(event.key.toLowerCase()))
 window.addEventListener('blur', () => pressed.clear())
 
+function updateOnFoot(delta: number) {
+  if (!landedIsland) return
+  const forward = (pressed.has('w') ? 1 : 0) - (pressed.has('s') ? 1 : 0)
+  const strafe = (pressed.has('d') ? 1 : 0) - (pressed.has('a') ? 1 : 0)
+  const speed = pressed.has('shift') ? 5.2 : 2.8
+  const direction = new THREE.Vector3(strafe, 0, -forward)
+  if (direction.lengthSq() > 0) {
+    direction.normalize().multiplyScalar(speed * delta)
+    player.position.add(direction)
+    player.rotation.y = Math.atan2(direction.x, direction.z)
+  }
+  const radius = Number(landedIsland.userData.radius) * 0.78
+  const dx = player.position.x - landedIsland.position.x
+  const dz = player.position.z - landedIsland.position.z
+  if (Math.hypot(dx, dz) > radius) {
+    player.position.x -= direction.x
+    player.position.z -= direction.z
+  }
+  player.position.y = landedIsland.position.y + 0.2
+  camera.position.lerp(new THREE.Vector3(player.position.x + 5, player.position.y + 5, player.position.z + 7), 1 - Math.exp(-4 * delta))
+  camera.lookAt(player.position.clone().add(new THREE.Vector3(0, 0.9, 0)))
+  const candidates = salvageItems.filter(item => !item.collected && item.island === landedIsland)
+  nearbySalvage = candidates.find(item => item.mesh.getWorldPosition(new THREE.Vector3()).distanceTo(player.position.clone().add(new THREE.Vector3(0, 0.8, 0))) < 1.65) || null
+  if (nearbySalvage) explorePrompt.textContent = 'SALVAGE CACHE NEARBY · PRESS E TO COLLECT'
+  else if (player.position.distanceTo(ship.position) < 5.5) explorePrompt.textContent = 'PRESS E TO RETURN TO THE SKY-CUTTER'
+  else explorePrompt.textContent = 'SEARCH THE MEADOW FOR SALVAGE'
+}
+
 function updateFlight(delta: number) {
   const forwardInput = (pressed.has('w') ? 1 : 0) - (pressed.has('s') ? 1 : 0)
   const turnInput = (pressed.has('d') ? 1 : 0) - (pressed.has('a') ? 1 : 0)
@@ -571,7 +607,7 @@ function animate() {
     ship.position.y = ship.userData.baseY + Math.sin(elapsed * 0.8) * 0.16
     ship.rotation.z = Math.sin(elapsed * 0.55) * 0.018
   }
-  rotors.forEach((rotor, i) => { rotor.rotation.x = elapsed * (i % 2 ? -10 : 10) })
+  rotors.forEach((rotor, i) => { rotor.rotation.x = elapsed * (i % 2 ? -10 : 10) })\n  salvageItems.forEach((item, i) => { if (!item.collected) { item.mesh.rotation.y = elapsed * 0.7 + i; item.mesh.position.y = 0.55 + Math.sin(elapsed * 1.7 + i) * 0.12 } })
   clouds.forEach((cloud, i) => {
     cloud.position.x = cloud.userData.baseX + Math.sin(elapsed * 0.07 + i) * 0.65
     cloud.position.z = cloud.userData.baseZ + Math.cos(elapsed * 0.05 + i) * 0.35
