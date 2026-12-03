@@ -677,3 +677,145 @@ html, body, #app { width: 100%; height: 100%; margin: 0; overflow: hidden; }
   .start-card p { font-size: 12px; }
   .tutorial-card { padding: 23px 22px; }
 }
+
+
+/* Round four: a more finished expedition instrument, with quieter depth and tactile controls. */
+:root {
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+.start-screen {
+  background:
+    radial-gradient(ellipse at 74% 45%, rgba(237,211,155,.13), transparent 34%),
+    linear-gradient(90deg, rgba(19,35,32,.84), rgba(23,42,37,.46) 53%, rgba(24,40,35,.08)),
+    linear-gradient(0deg, rgba(16,29,27,.48), transparent 65%);
+  backdrop-filter: saturate(.88);
+}
+.start-card {
+  max-width: 590px;
+  border-left: 2px solid rgba(224,190,126,.74);
+  padding-top: clamp(34px, 5.5vw, 64px);
+  padding-bottom: clamp(34px, 5.5vw, 64px);
+}
+.start-card h1 {
+  max-width: 520px;
+  font-size: clamp(48px, 6.4vw, 82px);
+  line-height: .91;
+  letter-spacing: -.06em;
+}
+.start-card p {
+  max-width: 365px;
+  font-size: 13px;
+  line-height: 1.9;
+}
+.start-card button, .tutorial-card button, .board-button, .land-button, .flight-top button {
+  position: relative;
+  overflow: hidden;
+  transition: transform .24s cubic-bezier(.2,.8,.2,1), background .24s ease, border-color .24s ease, box-shadow .24s ease;
+}
+.start-card button::after, .tutorial-card button::after, .board-button::after, .land-button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 25%, rgba(255,255,255,.13) 48%, transparent 72%);
+  transform: translateX(-120%);
+  transition: transform .55s ease;
+  pointer-events: none;
+}
+.start-card button:hover::after, .tutorial-card button:hover::after, .board-button:hover::after, .land-button:hover::after {
+  transform: translateX(120%);
+}
+.tutorial-card {
+  border-radius: 3px;
+  box-shadow: 0 28px 100px rgba(10,20,17,.48), inset 0 1px rgba(255,255,255,.08);
+}
+.tutorial-card strong { letter-spacing: -.02em; }
+.hud {
+  align-items: center;
+}
+.brand-mark {
+  border-radius: 50%;
+  backdrop-filter: blur(10px);
+}
+.coordinates {
+  border-radius: 2px;
+  box-shadow: 0 8px 28px rgba(44,61,52,.08);
+}
+.intro h1 {
+  text-shadow: 0 3px 24px rgba(250,242,215,.36);
+}
+.bottom-hud {
+  padding-top: 34px;
+}
+.board-button, .land-button {
+  border-radius: 3px;
+  box-shadow: 0 14px 38px rgba(24,36,29,.22), inset 0 1px rgba(255,255,255,.72);
+}
+.board-button:hover, .land-button:hover {
+  transform: translateX(-50%) translateY(-3px);
+}
+.flight-top button {
+  border-radius: 3px;
+}
+.flight-readout {
+  border-radius: 3px;
+  box-shadow: 0 12px 38px rgba(13,24,19,.16), inset 0 1px rgba(255,255,255,.07);
+}
+.survey-panel, .explore-card {
+  border-radius: 4px;
+  box-shadow: 0 18px 58px rgba(15,27,21,.24), inset 0 1px rgba(255,255,255,.1);
+}
+.survey-panel .eyebrow, .explore-card .eyebrow {
+  letter-spacing: .22em;
+}
+.survey-panel > strong, .explore-card > strong {
+  text-shadow: 0 2px 16px rgba(0,0,0,.16);
+}
+.explore-card #explore-prompt {
+  letter-spacing: .11em;
+}
+.upgrade-button {
+  border-radius: 3px;
+  box-shadow: inset 0 1px rgba(255,255,255,.06);
+}
+.flight-controls {
+  padding: 9px 14px;
+  border: 1px solid rgba(255,246,225,.14);
+  border-radius: 3px;
+  background: rgba(25,39,33,.32);
+  backdrop-filter: blur(9px);
+}
+.flight-controls kbd {
+  border-radius: 3px;
+  background: rgba(255,248,226,.08);
+  box-shadow: inset 0 1px rgba(255,255,255,.12);
+}
+.cockpit-frame {
+  border: 13px solid rgba(39,34,27,.22);
+  box-shadow: inset 0 0 130px rgba(20,27,24,.2), inset 0 0 0 1px rgba(255,242,213,.12);
+}
+.vignette {
+  box-shadow: inset 0 0 190px rgba(34,49,44,.17), inset 0 -40px 90px rgba(244,223,181,.07);
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+  }
+}
+@media (max-width: 700px) {
+  .start-card { border-left-width: 1px; }
+  .flight-controls {
+    max-height: 96px;
+    overflow: hidden;
+    padding: 7px 9px;
+    font-size: 7px;
+  }
+  .flight-controls kbd { min-width: 18px; height: 18px; }
+}
