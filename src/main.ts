@@ -233,6 +233,138 @@ createIsland('Old Crown', -13, 1, 9, 4.2, 5.2, 8)
 createIsland('Little Haven', 9, 11, 10, 2.7, 2.8, 6)
 createIsland('The Far Shelf', 1, -2, -17, 3.7, 3.9, 5)
 
+// The Sky-Cutter: a compact timber airship with a canvas gas envelope.
+const ship = new THREE.Group()
+ship.position.set(7.2, 9.2, 8.5)
+ship.rotation.y = -0.42
+ship.userData.baseY = ship.position.y
+scene.add(ship)
+
+const timber = new THREE.MeshStandardMaterial({ color: '#765039', roughness: 0.82 })
+const darkTimber = new THREE.MeshStandardMaterial({ color: '#49372d', roughness: 0.9 })
+const brass = new THREE.MeshStandardMaterial({ color: '#b58a4e', metalness: 0.58, roughness: 0.38 })
+const canvas = new THREE.MeshStandardMaterial({ color: '#e6d6ad', roughness: 0.95 })
+const canvasShade = new THREE.MeshStandardMaterial({ color: '#bca77e', roughness: 1 })
+const glass = new THREE.MeshStandardMaterial({ color: '#9bb9b5', metalness: 0.12, roughness: 0.24 })
+
+// Long, rounded wooden gondola and raised bow.
+const hull = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), timber)
+hull.scale.set(3.25, 0.48, 0.88)
+hull.position.y = 0
+hull.castShadow = true
+hull.receiveShadow = true
+ship.add(hull)
+
+const keel = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.13, 0.16), darkTimber)
+keel.position.set(0, -0.42, 0)
+ship.add(keel)
+
+const deck = new THREE.Mesh(new THREE.BoxGeometry(4.35, 0.12, 1.35), darkTimber)
+deck.position.set(0, 0.34, 0)
+deck.castShadow = true
+ship.add(deck)
+
+// Small pilot cabin with broad front windows.
+const cabin = new THREE.Group()
+cabin.position.set(0.65, 0.72, 0)
+const cabinBody = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.82, 1.05), timber)
+cabinBody.castShadow = true
+cabin.add(cabinBody)
+const cabinWindow = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.43, 0.035), glass)
+cabinWindow.position.set(0.08, 0.08, 0.535)
+cabin.add(cabinWindow)
+const cabinRoof = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.13, 1.25), brass)
+cabinRoof.position.y = 0.48
+cabin.add(cabinRoof)
+ship.add(cabin)
+
+// Large, softly rounded envelope above the deck.
+const envelope = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), canvas)
+envelope.scale.set(2.75, 1.12, 1.12)
+envelope.position.set(-0.15, 2.55, 0)
+envelope.castShadow = true
+envelope.receiveShadow = true
+ship.add(envelope)
+
+// Longitudinal fabric seams on the envelope.
+for (let i = 0; i < 9; i++) {
+  const angle = (i / 9) * Math.PI * 2
+  const points: THREE.Vector3[] = []
+  for (let j = 0; j <= 24; j++) {
+    const t = -Math.PI / 2 + (j / 24) * Math.PI
+    points.push(new THREE.Vector3(
+      -0.15 + 2.755 * Math.sin(t),
+      2.55 + 1.125 * Math.cos(t) * Math.cos(angle),
+      1.125 * Math.cos(t) * Math.sin(angle)
+    ))
+  }
+  const seam = new THREE.Mesh(
+    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 32, 0.012, 4, false),
+    canvasShade
+  )
+  ship.add(seam)
+}
+
+// Four suspension struts and fine rigging between envelope and gondola.
+for (const x of [-1.9, 1.65]) {
+  for (const z of [-0.62, 0.62]) {
+    const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.9, 6), brass)
+    cable.position.set(x, 1.45, z)
+    cable.rotation.z = x < 0 ? -0.12 : 0.12
+    cable.castShadow = true
+    ship.add(cable)
+  }
+}
+function addCable(a: THREE.Vector3, b: THREE.Vector3) {
+  const direction = new THREE.Vector3().subVectors(b, a)
+  const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, direction.length(), 5), darkTimber)
+  cable.position.copy(a).add(b).multiplyScalar(0.5)
+  cable.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize())
+  ship.add(cable)
+}
+addCable(new THREE.Vector3(-2.4, 2.1, 0), new THREE.Vector3(-2.7, 0.2, 0))
+addCable(new THREE.Vector3(2.0, 2.1, 0), new THREE.Vector3(2.5, 0.2, 0))
+
+// Tail stabilisers and a brass navigation mast.
+const tailFin = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.72, 0.12), canvasShade)
+tailFin.position.set(-2.75, 0.55, 0)
+tailFin.rotation.z = -0.28
+ship.add(tailFin)
+const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 1.25, 7), darkTimber)
+mast.position.set(-1.9, 0.95, 0)
+ship.add(mast)
+const pennant = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.62, 4), brass)
+pennant.position.set(-1.9, 1.62, 0)
+pennant.rotation.z = -Math.PI / 2
+ship.add(pennant)
+
+// Twin rear propellers, kept as separate groups so they can spin.
+const rotors: THREE.Group[] = []
+for (const z of [-0.78, 0.78]) {
+  const rotor = new THREE.Group()
+  rotor.position.set(-3.18, 0.05, z)
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.22, 10), brass)
+  hub.rotation.x = Math.PI / 2
+  rotor.add(hub)
+  for (let blade = 0; blade < 3; blade++) {
+    const prop = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.92, 0.09), darkTimber)
+    prop.rotation.z = (blade / 3) * Math.PI * 2
+    rotor.add(prop)
+  }
+  ship.add(rotor)
+  rotors.push(rotor)
+}
+
+// Portholes and a small lantern under the bow.
+for (const x of [-1.45, -0.75, 1.7]) {
+  const porthole = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.035, 6, 12), brass)
+  porthole.position.set(x, 0.12, 0.83)
+  ship.add(porthole)
+}
+const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffd78a' }))
+lantern.position.set(2.55, -0.12, 0)
+ship.add(lantern)
+
 // Cloud banks made from soft overlapping volumes.
 const cloudMaterial = new THREE.MeshStandardMaterial({
   color: '#f5f3e9',
@@ -310,6 +442,9 @@ function animate() {
     island.position.y = island.userData.baseY + Math.sin(elapsed * 0.55 + i * 1.7) * 0.12
     island.rotation.y = Math.sin(elapsed * 0.12 + i) * 0.012
   })
+  ship.position.y = ship.userData.baseY + Math.sin(elapsed * 0.8) * 0.16
+  ship.rotation.z = Math.sin(elapsed * 0.55) * 0.018
+  rotors.forEach((rotor, i) => { rotor.rotation.x = elapsed * (i % 2 ? -10 : 10) })
   clouds.forEach((cloud, i) => {
     cloud.position.x = cloud.userData.baseX + Math.sin(elapsed * 0.07 + i) * 0.65
     cloud.position.z = cloud.userData.baseZ + Math.cos(elapsed * 0.05 + i) * 0.35
