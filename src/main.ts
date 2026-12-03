@@ -464,6 +464,7 @@ const altitudeReadout = document.querySelector<HTMLElement>('#flight-altitude')!
 
 function setFlying(enabled: boolean) {
   flying = enabled
+  world.classList.toggle('flight-mode', enabled)
   boardButton.style.display = enabled ? 'none' : 'block'
   flightHud.style.display = enabled ? 'block' : 'none'
   controls.enabled = !enabled
@@ -531,7 +532,9 @@ function updateFlight(delta: number) {
     const horizontal = Math.hypot(ship.position.x - target.position.x, ship.position.z - target.position.z)
     const vertical = Math.abs(ship.position.y - target.position.y)
     surveyReady = horizontal <= Number(target.userData.radius) + 8 && vertical <= 18
-    surveyPrompt.textContent = surveyReady ? 'TARGET IN RANGE · PRESS F TO PHOTOGRAPH' : 'FLY CLOSER TO YOUR TARGET'
+    if (clock.elapsedTime > surveyNoticeUntil) {
+      surveyPrompt.textContent = surveyReady ? 'TARGET IN RANGE · PRESS F TO PHOTOGRAPH' : 'FLY CLOSER TO YOUR TARGET'
+    }
     surveyPrompt.classList.toggle('ready', surveyReady)
   } else {
     surveyReady = false
