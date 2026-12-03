@@ -381,6 +381,7 @@ createIsland('The Far Shelf', 0, -2, -28, 6.0, 4.8, 12)
 const bridgeWood = new THREE.MeshStandardMaterial({ color: '#80583b', roughness: 0.86 })
 const bridgeDark = new THREE.MeshStandardMaterial({ color: '#49392e', roughness: 0.9 })
 const bridgeBrass = new THREE.MeshStandardMaterial({ color: '#b38a50', metalness: 0.45, roughness: 0.42 })
+const bridgeLinks: { from: THREE.Group; to: THREE.Group; start: THREE.Vector3; end: THREE.Vector3 }[] = []
 function createBridge(from: THREE.Group, to: THREE.Group) {
   const a = from.position.clone()
   const b = to.position.clone()
@@ -389,6 +390,7 @@ function createBridge(from: THREE.Group, to: THREE.Group) {
   const end = b.clone().addScaledVector(direction, -Number(to.userData.radius) * 0.83)
   start.y += 0.38
   end.y += 0.38
+  bridgeLinks.push({ from, to, start: start.clone(), end: end.clone() })
   const span = new THREE.Vector3().subVectors(end, start)
   const length = span.length()
   const angle = Math.atan2(span.x, span.z)
@@ -1121,14 +1123,43 @@ function updateOnFoot(delta: number) {
     player.position.add(direction)
     player.rotation.y = Math.atan2(direction.x, direction.z)
   }
-  const radius = Number(landedIsland.userData.radius) * 0.78
+  const radius = Number(landedIsland.userData.radius) * 0.82
   const dx = player.position.x - landedIsland.position.x
   const dz = player.position.z - landedIsland.position.z
-  if (Math.hypot(dx, dz) > radius) {
+  const distanceFromIsland = Math.hypot(dx, dz)
+  let activeBridge: typeof bridgeLinks[number] | null = null
+  let bridgeT = 0
+  for (const link of bridgeLinks) {
+    if (link.from !== landedIsland && link.to !== landedIsland) continue
+    const segmentX = link.end.x - link.start.x
+    const segmentZ = link.end.z - link.start.z
+    const lengthSq = segmentX * segmentX + segmentZ * segmentZ
+    const t = THREE.MathUtils.clamp(((player.position.x - link.start.x) * segmentX + (player.position.z - link.start.z) * segmentZ) / lengthSq, 0, 1)
+    const closestX = link.start.x + segmentX * t
+    const closestZ = link.start.z + segmentZ * t
+    if (Math.hypot(player.position.x - closestX, player.position.z - closestZ) < 1.75) {
+      activeBridge = link
+      bridgeT = t
+      break
+    }
+  }
+  if (distanceFromIsland > radius && !activeBridge) {
     player.position.x -= direction.x
     player.position.z -= direction.z
+  } else if (activeBridge) {
+    const destination = activeBridge.from === landedIsland ? activeBridge.to : activeBridge.from
+    const destinationDistance = Math.hypot(player.position.x - destination.position.x, player.position.z - destination.position.z)
+    if (destinationDistance < Number(destination.userData.radius) * 0.82) {
+      landedIsland = destination
+      exploreLocation.textContent = String(destination.userData.name).toUpperCase()
+    }
   }
-  player.position.y = landedIsland.position.y + 0.2
+  if (activeBridge) {
+    const y = THREE.MathUtils.lerp(activeBridge.start.y, activeBridge.end.y, bridgeT) + Math.sin(bridgeT * Math.PI) * 0.75
+    player.position.y = y + 0.2
+  } else {
+    player.position.y = landedIsland.position.y + 0.2
+  }
   const walkTarget = player.position.clone().add(new THREE.Vector3(0, 0.9, 0))
   const walkOffset = new THREE.Vector3(5, 5 + cameraPitch * 5, 7).applyAxisAngle(new THREE.Vector3(0, 1, 0), cameraYaw)
   camera.position.lerp(walkTarget.clone().add(walkOffset), 1 - Math.exp(-4 * delta))
