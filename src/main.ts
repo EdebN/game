@@ -754,12 +754,12 @@ function createIsland(name: string, x: number, y: number, z: number, radius: num
   return island
 }
 
-createIsland('Morrow Isle', 0, 4, 0, 8.6, 5.8, 30)
-createIsland('The Lantern', -32, 9, -26, 5.8, 4.1, 18)
-createIsland('Fernwake', 34, 3, -25, 6.4, 4.8, 22)
-createIsland('Old Crown', -34, 2, 30, 6.2, 6.2, 21)
-createIsland('Little Haven', 33, 12, 31, 5.3, 3.8, 18)
-createIsland('The Far Shelf', 0, -3, -43, 6.0, 4.8, 17)
+createIsland('Morrow Isle', 0, 4, 0, 11.5, 6.8, 38)
+createIsland('The Lantern', -32, 9, -26, 8.0, 5.0, 24)
+createIsland('Fernwake', 34, 3, -25, 8.6, 5.8, 28)
+createIsland('Old Crown', -34, 2, 30, 8.3, 7.0, 27)
+createIsland('Little Haven', 33, 12, 31, 7.6, 4.8, 23)
+createIsland('The Far Shelf', 0, -3, -43, 7.8, 5.8, 22)
 
 // Timber causeways connect the outer settlements to Morrow Isle, the central hub.
 const bridgeWood = new THREE.MeshStandardMaterial({ color: '#80583b', roughness: 0.86 })
