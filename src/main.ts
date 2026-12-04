@@ -1140,6 +1140,43 @@ for (const z of [-0.42, 0.42]) {
   }
 }
 
+// Paired engine cowls and brass propeller guards give the stern a clearer flying-machine silhouette.
+for (const side of [-1, 1]) {
+  const pod = new THREE.Group()
+  pod.position.set(-2.45, 0.05, side * 0.94)
+  const housing = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.29, 0.72, 14), timber)
+  housing.rotation.x = Math.PI / 2
+  pod.add(housing)
+  const frontRing = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.045, 7, 18), brass)
+  frontRing.position.z = side * 0.38
+  pod.add(frontRing)
+  const rearRing = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.035, 7, 18), brass)
+  rearRing.position.z = -side * 0.38
+  pod.add(rearRing)
+  for (let rib = 0; rib < 6; rib++) {
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.42, 0.035), darkTimber)
+    spoke.rotation.z = rib * Math.PI / 3
+    spoke.position.z = -side * 0.39
+    pod.add(spoke)
+  }
+  ship.add(pod)
+}
+// The pilot cabin roof is pitched like a little boat-house rather than a flat box.
+for (const side of [-1, 1]) {
+  const roofPanel = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.11, 0.72), timber)
+  roofPanel.position.set(0.65, 1.27, side * 0.28)
+  roofPanel.rotation.x = side * -0.42
+  cabin.add(roofPanel)
+  const roofEdge = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.55, 7), brass)
+  roofEdge.rotation.z = Math.PI / 2
+  roofEdge.position.set(0.65, 1.19, side * 0.58)
+  cabin.add(roofEdge)
+}
+const cabinRoofCap = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.45, 8), brass)
+cabinRoofCap.rotation.x = Math.PI / 2
+cabinRoofCap.position.set(0.65, 1.36, 0)
+cabin.add(cabinRoofCap)
+
 // Cloud banks made from soft overlapping volumes.
 const cloudMaterial = new THREE.MeshStandardMaterial({
   color: '#fffdf4',
@@ -1502,6 +1539,16 @@ function createPassenger() {
   collar.position.y = 1.02
   collar.rotation.x = Math.PI / 2
   actor.add(collar)
+  // Small character-specific details keep the passenger from reading as a uniform mannequin.
+  for (const side of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), skin)
+    ear.position.set(side * 0.22, 1.27, 0)
+    actor.add(ear)
+    const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.15, 9, 7), coatMat)
+    shoulder.scale.set(1.15, 0.75, 1)
+    shoulder.position.set(side * 0.26, 0.96, 0)
+    actor.add(shoulder)
+  }
   const eyes = new THREE.MeshStandardMaterial({ color: '#302b26', roughness: 0.8 })
   for (const side of [-1, 1]) {
     const eye = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), eyes)
@@ -1628,6 +1675,32 @@ player.add(compassCase)
 const compassFace = new THREE.Mesh(new THREE.CircleGeometry(0.075, 16), new THREE.MeshStandardMaterial({ color: '#e8d9b5', roughness: 0.8 }))
 compassFace.position.set(0.2, 1.0, 0.34)
 player.add(compassFace)
+// Tailored coat panels, shoulder tabs and a proper belt clasp add a readable explorer silhouette.
+for (const side of [-1, 1]) {
+  const coatTail = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.34, 0.08), playerCloth)
+  coatTail.position.set(side * 0.16, 0.48, -0.16)
+  coatTail.rotation.z = side * -0.12
+  player.add(coatTail)
+  const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), playerCloth)
+  shoulder.scale.set(1.2, 0.72, 1)
+  shoulder.position.set(side * 0.28, 1.12, 0)
+  player.add(shoulder)
+  const epaulet = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.055, 0.16), brass)
+  epaulet.position.set(side * 0.28, 1.22, 0.015)
+  player.add(epaulet)
+  const ear = new THREE.Mesh(new THREE.SphereGeometry(0.065, 9, 7), playerSkin)
+  ear.position.set(side * 0.235, 1.48, 0)
+  player.add(ear)
+}
+const beltBuckle = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 0.045), brass)
+beltBuckle.position.set(0, 0.58, 0.26)
+player.add(beltBuckle)
+const gloveMaterial = new THREE.MeshStandardMaterial({ color: '#6b513c', roughness: 0.95 })
+for (const side of [-1, 1]) {
+  const glove = new THREE.Mesh(new THREE.SphereGeometry(0.105, 9, 7), gloveMaterial)
+  glove.position.set(side * 0.34, 0.58, 0.02)
+  player.add(glove)
+}
 const playerHead = new THREE.Mesh(new THREE.SphereGeometry(0.245, 18, 14), playerSkin)
 playerHead.position.y = 1.48
 player.add(playerHead)
