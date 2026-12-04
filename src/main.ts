@@ -199,11 +199,13 @@ function makeGroundTexture(kind: 'meadow' | 'stone') {
 const meadowTexture = makeGroundTexture('meadow')
 meadowTexture.repeat.set(3, 3)
 const cliffTexture = makeGroundTexture('stone')
-cliffTexture.repeat.set(3, 2)
-for (const material of rockMaterials) {
-  material.map = cliffTexture
-  material.needsUpdate = true
-}
+cliffTexture.repeat.set(1, 1)
+const cliffMaterials = rockMaterials.map(material => {
+  const textured = material.clone()
+  textured.map = cliffTexture
+  textured.needsUpdate = true
+  return textured
+})
 
 // Two crossed, gently curved ribbons make each instanced grass blade visible from every angle.
 const bladeA = new THREE.PlaneGeometry(0.11, 0.42, 1, 2)
@@ -358,6 +360,7 @@ function createIsland(name: string, x: number, y: number, z: number, radius: num
   // Close the bottom so the floating rock mass has no open hole.
   const bottomCenter = rockVertices.length / 3
   rockVertices.push(0, -height, 0)
+  rockUvs.push(1.5, 1.95)
   const bottomRingStart = (actualRings - 1) * segments
   for (let i = 0; i < segments; i++) {
     const current = bottomRingStart + i
@@ -370,7 +373,7 @@ function createIsland(name: string, x: number, y: number, z: number, radius: num
   rockGeometry.setAttribute('uv', new THREE.Float32BufferAttribute(rockUvs, 2))
   rockGeometry.setIndex(rockIndices)
   rockGeometry.computeVertexNormals()
-  const rock = new THREE.Mesh(rockGeometry, rockMaterials[Math.floor(rand() * rockMaterials.length)])
+  const rock = new THREE.Mesh(rockGeometry, cliffMaterials[Math.floor(rand() * cliffMaterials.length)])
   rock.castShadow = true
   rock.receiveShadow = true
   island.add(rock)
