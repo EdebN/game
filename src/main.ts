@@ -137,6 +137,90 @@ const meadowMaterials = ['#b8ad70', '#d1bd7a', '#82945c'].map(color =>
   new THREE.MeshStandardMaterial({ color, roughness: 1 })
 )
 
+// Procedural, tileable ground textures keep the islands detailed without external assets.
+function makeGroundTexture(kind: 'meadow' | 'stone') {
+  const canvas = document.createElement('canvas')
+  canvas.width = 512
+  canvas.height = 512
+  const ctx = canvas.getContext('2d')!
+  ctx.fillStyle = kind === 'meadow' ? '#899765' : '#77766c'
+  ctx.fillRect(0, 0, 512, 512)
+  if (kind === 'meadow') {
+    const tones = ['#657d50', '#718653', '#9ba876', '#b0ad7a', '#d0bd83', '#536f4b']
+    for (let i = 0; i < 5200; i++) {
+      const x = rand() * 512
+      const y = rand() * 512
+      const size = 1 + rand() * 7
+      ctx.globalAlpha = 0.08 + rand() * 0.2
+      ctx.fillStyle = tones[Math.floor(rand() * tones.length)]
+      ctx.beginPath()
+      ctx.ellipse(x, y, size * (0.7 + rand()), size * 0.45, rand() * Math.PI, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    ctx.globalAlpha = 0.22
+    for (let i = 0; i < 950; i++) {
+      const x = rand() * 512
+      const y = rand() * 512
+      ctx.strokeStyle = i % 3 === 0 ? '#d1c78e' : '#435f3e'
+      ctx.lineWidth = 0.7 + rand() * 1.1
+      ctx.beginPath()
+      ctx.moveTo(x, y + 4)
+      ctx.quadraticCurveTo(x + (rand() - 0.5) * 5, y - 2, x + (rand() - 0.5) * 8, y - 7 - rand() * 7)
+      ctx.stroke()
+    }
+  } else {
+    const bands = ['#5e625e', '#888477', '#a09682', '#686d68', '#a99c83']
+    for (let i = 0; i < 46; i++) {
+      const y = i * 12 + rand() * 7
+      ctx.globalAlpha = 0.12 + rand() * 0.2
+      ctx.strokeStyle = bands[Math.floor(rand() * bands.length)]
+      ctx.lineWidth = 1 + rand() * 5
+      ctx.beginPath()
+      ctx.moveTo(0, y)
+      ctx.bezierCurveTo(130, y + (rand() - 0.5) * 24, 360, y + (rand() - 0.5) * 24, 512, y + (rand() - 0.5) * 12)
+      ctx.stroke()
+    }
+    for (let i = 0; i < 6500; i++) {
+      ctx.globalAlpha = 0.08 + rand() * 0.2
+      ctx.fillStyle = i % 2 ? '#d0c4aa' : '#353d3b'
+      const size = 0.5 + rand() * 2.5
+      ctx.fillRect(rand() * 512, rand() * 512, size, size)
+    }
+  }
+  ctx.globalAlpha = 1
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.colorSpace = THREE.SRGBColorSpace
+  texture.wrapS = THREE.RepeatWrapping
+  texture.wrapT = THREE.RepeatWrapping
+  texture.anisotropy = 8
+  texture.needsUpdate = true
+  return texture
+}
+const meadowTexture = makeGroundTexture('meadow')
+meadowTexture.repeat.set(3, 3)
+const cliffTexture = makeGroundTexture('stone')
+cliffTexture.repeat.set(3, 2)
+for (const material of rockMaterials) {
+  material.map = cliffTexture
+  material.needsUpdate = true
+}
+
+// Two crossed, gently curved ribbons make each instanced grass blade visible from every angle.
+const bladeA = new THREE.PlaneGeometry(0.11, 0.42, 1, 2)
+bladeA.translate(0, 0.21, 0)
+const bladeB = bladeA.clone()
+bladeB.rotateY(Math.PI / 2)
+const bladePositions = [...bladeA.attributes.position.array, ...bladeB.attributes.position.array]
+const bladeIndices = [
+  ...Array.from(bladeA.index!.array),
+  ...Array.from(bladeB.index!.array, index => index + bladeA.attributes.position.count)
+]
+const grassBladeGeometry = new THREE.BufferGeometry()
+grassBladeGeometry.setAttribute('position', new THREE.Float32BufferAttribute(bladePositions, 3))
+grassBladeGeometry.setIndex(bladeIndices)
+grassBladeGeometry.computeVertexNormals()
+const grassBladeMaterial = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, side: THREE.DoubleSide, vertexColors: true })
+
 const islands: THREE.Group[] = []
 const waterfallStreams: THREE.Group[] = []
 type SalvageItem = { mesh: THREE.Group; island: THREE.Group; collected: boolean }
@@ -161,7 +245,7 @@ function createIsland(name: string, x: number, y: number, z: number, radius: num
   island.userData.radius = radius
   island.userData.terrainHeight = height
 
-  const segments = 11 + Math.floor(rand() * 5)
+  const segments = 34 + Math.floor(rand() * 9)
   const points: THREE.Vector2[] = []
   for (let i = 0; i < segments; i++) {
     const angle = (i / segments) * Math.PI * 2
@@ -171,8 +255,9 @@ function createIsland(name: string, x: number, y: number, z: number, radius: num
 
   const topVertices: number[] = []
   const topColors: number[] = []
+  const topUvs: number[] = []
   const topIndices: number[] = []
-  const ringsOnTop = 5
+  const ringsOnTop = 9
   const meadowPalette = [new THREE.Color('#91a56b'), new THREE.Color('#82985f'), new THREE.Color('#a4aa78'), new THREE.Color('#728b58')]
   for (let ring = 0; ring <= ringsOnTop; ring++) {
     const t = ring / ringsOnTop
@@ -184,6 +269,7 @@ function createIsland(name: string, x: number, y: number, z: number, radius: num
       const broadRise = Math.sin(t * Math.PI) * 0.16
       const y = 0.1 + broadRise + (rand() - 0.5) * (0.05 + t * 0.09)
       topVertices.push(Math.cos(angle) * rr, y, Math.sin(angle) * rr)
+      topUvs.push((Math.cos(angle) * rr / radius + 1) * 0.5, (Math.sin(angle) * rr / radius + 1) * 0.5)
       const c = meadowPalette[Math.floor(rand() * meadowPalette.length)].clone().multiplyScalar(0.94 + rand() * 0.12)
       topColors.push(c.r, c.g, c.b)
     }
@@ -199,21 +285,49 @@ function createIsland(name: string, x: number, y: number, z: number, radius: num
   }
   const topCenter = topVertices.length / 3
   topVertices.push(0, 0.13, 0)
+  topUvs.push(0.5, 0.5)
   topColors.push(0.56, 0.64, 0.42)
   for (let i = 0; i < segments; i++) topIndices.push(topCenter, (i + 1) % segments, i)
   const topGeometry = new THREE.BufferGeometry()
   topGeometry.setAttribute('position', new THREE.Float32BufferAttribute(topVertices, 3))
   topGeometry.setAttribute('color', new THREE.Float32BufferAttribute(topColors, 3))
+  topGeometry.setAttribute('uv', new THREE.Float32BufferAttribute(topUvs, 2))
   topGeometry.setIndex(topIndices)
   topGeometry.computeVertexNormals()
-  const top = new THREE.Mesh(topGeometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }))
+  const top = new THREE.Mesh(topGeometry, new THREE.MeshStandardMaterial({ map: meadowTexture, vertexColors: true, roughness: 1, flatShading: false }))
   top.rotation.x = 0
   top.receiveShadow = true
   top.castShadow = true
   island.add(top)
 
+  // Dense, individually lit grass blades give the meadow a real surface silhouette.
+  const grassCount = 1150
+  const grass = new THREE.InstancedMesh(grassBladeGeometry, grassBladeMaterial, grassCount)
+  const grassDummy = new THREE.Object3D()
+  const grassTint = new THREE.Color()
+  for (let blade = 0; blade < grassCount; blade++) {
+    const angle = rand() * Math.PI * 2
+    const distance = Math.sqrt(rand()) * radius * 0.91
+    const gx = Math.cos(angle) * distance
+    const gz = Math.sin(angle) * distance
+    const terrainY = 0.13 + Math.sin((distance / radius) * Math.PI) * 0.13
+    grassDummy.position.set(gx, terrainY + 0.035, gz)
+    grassDummy.rotation.set((rand() - 0.5) * 0.16, rand() * Math.PI, (rand() - 0.5) * 0.16)
+    const height = 0.72 + rand() * 0.9
+    grassDummy.scale.set(0.72 + rand() * 0.72, height, 0.72 + rand() * 0.72)
+    grassDummy.updateMatrix()
+    grass.setMatrixAt(blade, grassDummy.matrix)
+    grassTint.setHSL(0.22 + rand() * 0.055, 0.24 + rand() * 0.24, 0.27 + rand() * 0.13)
+    grass.setColorAt(blade, grassTint)
+  }
+  grass.instanceMatrix.needsUpdate = true
+  if (grass.instanceColor) grass.instanceColor.needsUpdate = true
+  grass.frustumCulled = true
+  island.add(grass)
+
   const rings = 5
   const rockVertices: number[] = []
+  const rockUvs: number[] = []
   const rockIndices: number[] = []
   const ringRadii = [1.0, 0.96, 0.82, 0.68, 0.46, 0.25]
   const ringY = [0.02, -0.28, -height * 0.30, -height * 0.58, -height * 0.84, -height]
@@ -227,6 +341,7 @@ function createIsland(name: string, x: number, y: number, z: number, radius: num
         ringY[ring] + (rand() - 0.5) * (ring === 0 ? 0.12 : 0.35),
         p.y * ringRadii[ring] * wobble
       )
+      rockUvs.push((i / segments) * 3, ring / (actualRings - 1) * 2)
     }
   }
   for (let ring = 0; ring < actualRings - 1; ring++) {
@@ -252,6 +367,7 @@ function createIsland(name: string, x: number, y: number, z: number, radius: num
 
   const rockGeometry = new THREE.BufferGeometry()
   rockGeometry.setAttribute('position', new THREE.Float32BufferAttribute(rockVertices, 3))
+  rockGeometry.setAttribute('uv', new THREE.Float32BufferAttribute(rockUvs, 2))
   rockGeometry.setIndex(rockIndices)
   rockGeometry.computeVertexNormals()
   const rock = new THREE.Mesh(rockGeometry, rockMaterials[Math.floor(rand() * rockMaterials.length)])
