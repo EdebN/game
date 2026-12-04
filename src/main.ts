@@ -657,6 +657,26 @@ function createIsland(name: string, x: number, y: number, z: number, radius: num
     island.add(shard)
   }
 
+  // Hanging root systems and moss curtains give each floating island a more natural silhouette.
+  const rootMaterial = new THREE.MeshStandardMaterial({ color: '#514b3c', roughness: 1 })
+  const mossMaterial = new THREE.MeshStandardMaterial({ color: '#71865a', roughness: 1 })
+  for (let rootIndex = 0; rootIndex < 7; rootIndex++) {
+    const angle = (rootIndex / 7) * Math.PI * 2 + rand() * 0.22
+    const rootLength = 0.8 + rand() * 1.8
+    const rootStart = new THREE.Vector3(Math.cos(angle) * radius * 0.78, -height * (0.18 + rand() * 0.42), Math.sin(angle) * radius * 0.78)
+    const rootEnd = new THREE.Vector3(rootStart.x * (0.88 + rand() * 0.16), rootStart.y - rootLength, rootStart.z * (0.88 + rand() * 0.16))
+    const rootMid = rootStart.clone().lerp(rootEnd, 0.52).add(new THREE.Vector3(Math.cos(angle + 1.1) * 0.28, 0, Math.sin(angle + 1.1) * 0.28))
+    const rootCurve = new THREE.CatmullRomCurve3([rootStart, rootMid, rootEnd])
+    const root = new THREE.Mesh(new THREE.TubeGeometry(rootCurve, 10, 0.035 + rand() * 0.035, 5, false), rootMaterial)
+    island.add(root)
+    if (rootIndex % 2 === 0) {
+      const moss = new THREE.Mesh(new THREE.ConeGeometry(0.16 + rand() * 0.12, 0.46 + rand() * 0.5, 6), mossMaterial)
+      moss.position.copy(rootEnd).add(new THREE.Vector3(0, -0.18, 0))
+      moss.rotation.z = (rand() - 0.5) * 0.45
+      island.add(moss)
+    }
+  }
+
   // Narrow waterfalls spill from the island's underside into the cloud sea.
   const waterMaterial = new THREE.MeshStandardMaterial({ color: '#a6d7d1', emissive: '#376f73', emissiveIntensity: 0.32, transparent: true, opacity: 0.62, roughness: 0.2, metalness: 0.08 })
   const waterGroup = new THREE.Group()
@@ -1070,6 +1090,56 @@ const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), new THREE.
 lantern.position.set(2.55, -0.12, 0)
 ship.add(lantern)
 
+// Extra shipwright detailing: a shaped bow, stern rudder, fabric repair panels and working deck cargo.
+const bowSprit = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.09, 1.35, 8), darkTimber)
+bowSprit.rotation.z = Math.PI / 2 - 0.12
+bowSprit.position.set(3.05, 0.18, 0)
+ship.add(bowSprit)
+const bowTip = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), brass)
+bowTip.position.set(3.72, 0.26, 0)
+ship.add(bowTip)
+const rudder = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.92, 0.58), darkTimber)
+rudder.position.set(-2.82, -0.02, 0)
+rudder.rotation.z = -0.18
+ship.add(rudder)
+const rudderTrim = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.12, 0.64), brass)
+rudderTrim.position.set(-2.82, 0.34, 0)
+rudderTrim.rotation.z = -0.18
+ship.add(rudderTrim)
+// Canvas repair patches are sewn over the envelope, with slightly varied cloth tones.
+const patchMaterials = ['#d8c5a0', '#f0e4c8', '#cbb58d'].map(color => new THREE.MeshStandardMaterial({ color, roughness: 1, side: THREE.DoubleSide }))
+for (let patchIndex = 0; patchIndex < 5; patchIndex++) {
+  const angle = patchIndex * 1.17 + 0.35
+  const x = -1.55 + (patchIndex % 3) * 1.35
+  const y = 2.55 + Math.cos(angle) * 0.82
+  const z = Math.sin(angle) * 0.82
+  const patch = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 7, 0, Math.PI * 0.36, 0, Math.PI * 0.28), patchMaterials[patchIndex % patchMaterials.length])
+  patch.scale.set(0.34, 0.24, 0.075)
+  patch.position.set(x, y, z)
+  patch.rotation.set(angle * 0.18, angle, -0.16)
+  ship.add(patch)
+  const stitch = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.009, 4, 16), canvasShade)
+  stitch.position.copy(patch.position)
+  stitch.scale.set(1.2, 0.78, 0.28)
+  stitch.rotation.copy(patch.rotation)
+  ship.add(stitch)
+}
+// A small covered cargo roll and two lash-down crates make the deck feel lived in.
+const cargoRoll = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.72, 12), canvasShade)
+cargoRoll.rotation.z = Math.PI / 2
+cargoRoll.position.set(-1.12, 0.58, -0.28)
+ship.add(cargoRoll)
+for (const z of [-0.42, 0.42]) {
+  const crate = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.38, 0.38), timber)
+  crate.position.set(-1.65, 0.62, z)
+  ship.add(crate)
+  for (const xOffset of [-0.13, 0.13]) {
+    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.4, 0.4), brass)
+    strap.position.set(-1.65 + xOffset, 0.62, z)
+    ship.add(strap)
+  }
+}
+
 // Cloud banks made from soft overlapping volumes.
 const cloudMaterial = new THREE.MeshStandardMaterial({
   color: '#fffdf4',
@@ -1401,8 +1471,10 @@ function createPassenger() {
   if (!island) return
   const actor = new THREE.Group()
   const skin = new THREE.MeshStandardMaterial({ color: '#d9b58d', roughness: 0.9 })
-  const coatMat = new THREE.MeshStandardMaterial({ color: '#6f806b', roughness: 0.92 })
-  const leather = new THREE.MeshStandardMaterial({ color: '#493b31', roughness: 0.9 })
+  const passengerCoats = ['#6f806b', '#6b7887', '#a36f4f']
+  const passengerLeathers = ['#493b31', '#514338', '#584334']
+  const coatMat = new THREE.MeshStandardMaterial({ color: passengerCoats[passengerIndex % passengerCoats.length], roughness: 0.92 })
+  const leather = new THREE.MeshStandardMaterial({ color: passengerLeathers[passengerIndex % passengerLeathers.length], roughness: 0.9 })
   const coat = new THREE.Mesh(new THREE.CapsuleGeometry(0.27, 0.56, 5, 10), coatMat)
   coat.position.y = 0.72
   actor.add(coat)
@@ -1456,6 +1528,23 @@ function createPassenger() {
   const satchel = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.34, 0.2), leather)
   satchel.position.set(0.27, 0.62, -0.2)
   actor.add(satchel)
+  const satchelFlap = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.22), brass)
+  satchelFlap.position.set(0.27, 0.81, -0.2)
+  actor.add(satchelFlap)
+  const satchelStrap = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.72, 0.045), leather)
+  satchelStrap.position.set(0.31, 0.9, 0.06)
+  satchelStrap.rotation.z = -0.24
+  actor.add(satchelStrap)
+  for (const side of [-1, 1]) {
+    const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.025, 6, 12), brass)
+    cuff.position.set(side * 0.31, 0.53, 0)
+    cuff.rotation.x = Math.PI / 2
+    actor.add(cuff)
+    const bootToe = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 7), leather)
+    bootToe.scale.set(1.15, 0.62, 1.5)
+    bootToe.position.set(side * 0.14, 0.17, 0.1)
+    actor.add(bootToe)
+  }
   actor.position.set(island.position.x - Number(island.userData.radius) * 0.20, island.position.y + 0.2, island.position.z - Number(island.userData.radius) * 0.18)
   scene.add(actor)
   passengerActor = actor
@@ -1519,6 +1608,26 @@ player.add(playerPack)
 const packFlap = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.13, 0.28), brass)
 packFlap.position.set(0, 1.18, -0.29)
 player.add(packFlap)
+// Rolled bedroll, side pockets and stitched harness make the cartographer's kit readable at a distance.
+const bedroll = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.58, 10), new THREE.MeshStandardMaterial({ color: '#7c8a70', roughness: 1 }))
+bedroll.rotation.z = Math.PI / 2
+bedroll.position.set(0, 1.3, -0.31)
+player.add(bedroll)
+for (const side of [-1, 1]) {
+  const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.2, 0.15), playerLeather)
+  pocket.position.set(side * 0.28, 0.76, -0.26)
+  player.add(pocket)
+  const harness = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.58, 0.045), brass)
+  harness.position.set(side * 0.17, 0.96, -0.31)
+  harness.rotation.z = side * -0.12
+  player.add(harness)
+}
+const compassCase = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.045, 16), brass)
+compassCase.position.set(0.2, 1.0, 0.315)
+player.add(compassCase)
+const compassFace = new THREE.Mesh(new THREE.CircleGeometry(0.075, 16), new THREE.MeshStandardMaterial({ color: '#e8d9b5', roughness: 0.8 }))
+compassFace.position.set(0.2, 1.0, 0.34)
+player.add(compassFace)
 const playerHead = new THREE.Mesh(new THREE.SphereGeometry(0.245, 18, 14), playerSkin)
 playerHead.position.y = 1.48
 player.add(playerHead)
