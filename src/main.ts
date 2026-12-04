@@ -635,6 +635,8 @@ function createIsland(name: string, x: number, y: number, z: number, radius: num
     armillary.add(star)
     landmark.add(armillary)
   }
+  // Architecture is deliberately oversized enough to read as a destination from the air.
+  landmark.scale.setScalar(1.55)
   island.add(landmark)
 
   // A broken, pale-stone footpath leads from the island's landing edge to its landmark.
@@ -741,17 +743,23 @@ function createIsland(name: string, x: number, y: number, z: number, radius: num
     island.add(marker)
   }
 
+  // Scale the complete island assembly as one coherent environment, including trees,
+  // paths, waterfalls and props. Keep gameplay radii/heights in world-space units.
+  const islandScale = 1.6
+  island.scale.setScalar(islandScale)
+  island.userData.radius = radius * islandScale
+  island.userData.terrainHeight = height * islandScale
   scene.add(island)
   islands.push(island)
   return island
 }
 
-createIsland('Morrow Isle', 0, 4, 0, 8.6, 5.8, 24)
-createIsland('The Lantern', -19, 8, -15, 5.8, 4.1, 13)
-createIsland('Fernwake', 20, 2, -15, 6.4, 4.8, 18)
-createIsland('Old Crown', -20, 1, 17, 6.2, 6.2, 16)
-createIsland('Little Haven', 19, 11, 18, 5.3, 3.8, 13)
-createIsland('The Far Shelf', 0, -2, -28, 6.0, 4.8, 12)
+createIsland('Morrow Isle', 0, 4, 0, 8.6, 5.8, 30)
+createIsland('The Lantern', -32, 9, -26, 5.8, 4.1, 18)
+createIsland('Fernwake', 34, 3, -25, 6.4, 4.8, 22)
+createIsland('Old Crown', -34, 2, 30, 6.2, 6.2, 21)
+createIsland('Little Haven', 33, 12, 31, 5.3, 3.8, 18)
+createIsland('The Far Shelf', 0, -3, -43, 6.0, 4.8, 17)
 
 // Timber causeways connect the outer settlements to Morrow Isle, the central hub.
 const bridgeWood = new THREE.MeshStandardMaterial({ color: '#80583b', roughness: 0.86 })
@@ -1234,9 +1242,9 @@ createCloud(-30, -5, 10, 2.8)
 createCloud(28, 15, -30, 3.2)
 createCloud(-8, 18, 30, 3.4)
 createCloud(42, -7, -8, 3.0)
-for (let i = 0; i < 32; i++) {
-  const angle = (i / 32) * Math.PI * 2
-  const radius = 43 + rand() * 7
+for (let i = 0; i < 40; i++) {
+  const angle = (i / 40) * Math.PI * 2
+  const radius = 70 + rand() * 9
   const height = -5 + rand() * 25
   createCloud(Math.cos(angle) * radius, height, Math.sin(angle) * radius, 3.8 + rand() * 2.2)
 }
@@ -1244,8 +1252,8 @@ for (let i = 0; i < 32; i++) {
 // Distant atmospheric specks give the sky a sense of scale.
 const dustGeometry = new THREE.BufferGeometry()
 const dustPositions: number[] = []
-for (let i = 0; i < 500; i++) {
-  dustPositions.push((rand() - 0.5) * 100, (rand() - 0.5) * 55, (rand() - 0.5) * 100)
+for (let i = 0; i < 650; i++) {
+  dustPositions.push((rand() - 0.5) * 150, (rand() - 0.5) * 70, (rand() - 0.5) * 150)
 }
 dustGeometry.setAttribute('position', new THREE.Float32BufferAttribute(dustPositions, 3))
 const dust = new THREE.Points(dustGeometry, new THREE.PointsMaterial({ color: '#fff0d2', size: 0.055, transparent: true, opacity: 0.32 }))
@@ -1266,9 +1274,9 @@ const distantGrass = new THREE.MeshStandardMaterial({ color: '#71866b', roughnes
 const distantStone = new THREE.MeshStandardMaterial({ color: '#777b78', roughness: 1, flatShading: true })
 for (let i = 0; i < 9; i++) {
   const angle = (i / 9) * Math.PI * 2 + 0.22
-  const distance = 76 + rand() * 25
+  const distance = 112 + rand() * 34
   const isle = new THREE.Group()
-  const radius = 2.8 + rand() * 3.2
+  const radius = 4.2 + rand() * 4.2
   const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(radius, 1), distantGrass)
   crown.scale.set(1.35, 0.32, 1.05)
   crown.position.y = 0.25
