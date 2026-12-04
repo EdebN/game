@@ -221,7 +221,7 @@ const grassBladeGeometry = new THREE.BufferGeometry()
 grassBladeGeometry.setAttribute('position', new THREE.Float32BufferAttribute(bladePositions, 3))
 grassBladeGeometry.setIndex(bladeIndices)
 grassBladeGeometry.computeVertexNormals()
-const grassBladeMaterial = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, side: THREE.DoubleSide, vertexColors: true })
+const grassBladeMaterial = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, side: THREE.DoubleSide })
 
 const islands: THREE.Group[] = []
 const waterfallStreams: THREE.Group[] = []
